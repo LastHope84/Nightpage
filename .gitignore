@@ -7,3 +7,6 @@ __pycache__/
 .DS_Store
 *.keystore
 *.jks
+
+# Catalogue source cache (tools/build_catalog.py downloads these on demand)
+tools/.cache/

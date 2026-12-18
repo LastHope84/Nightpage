@@ -16,6 +16,15 @@ import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
+/** The bundled short list of Italian cities both screens start from. */
+val CITIES = listOf(
+    Observer("Rome", 41.9028, 12.4964),
+    Observer("Milan", 45.4642, 9.1900),
+    Observer("Naples", 40.8518, 14.2681),
+    Observer("Turin", 45.0703, 7.6869),
+    Observer("Palermo", 38.1157, 13.3615)
+)
+
 /**
  * The selected observing place, remembered between launches. Positions are
  * stored as text so a saved latitude or longitude keeps its decimals.

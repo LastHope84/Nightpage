@@ -76,6 +76,7 @@ enum class SolarBody(val label: String) {
 object Astro {
     private const val J2000 = 2451545.0
     private const val EARTH_RADIUS_KM = 6378.14
+    const val AU_KM = 149_597_870.7
 
     fun julianDay(instant: Instant): Double = instant.toEpochMilli() / 86_400_000.0 + 2440587.5
 
@@ -395,15 +396,22 @@ object Astro {
         return doubleArrayOf(x, y, z)
     }
 
+    /** Geocentric J2000-ish ecliptic vector of a planet and Earth's, au. */
+    private fun geocentricVector(body: SolarBody, jd: Double): DoubleArray {
+        val t = (jd - J2000) / 36525.0
+        val p = heliocentric(PLANET_ELEMENTS.getValue(body), t)
+        val e = heliocentric(EARTH_ELEMENTS, t)
+        return doubleArrayOf(p[0] - e[0], p[1] - e[1], p[2] - e[2])
+    }
+
     /** Geocentric equatorial position of a planet, of date. */
     fun planet(body: SolarBody, jd: Double): Equatorial {
         require(body != SolarBody.SUN && body != SolarBody.MOON) { "planet() is for the planets" }
         val t = (jd - J2000) / 36525.0
-        val p = heliocentric(PLANET_ELEMENTS.getValue(body), t)
-        val e = heliocentric(EARTH_ELEMENTS, t)
-        val x = p[0] - e[0]
-        val y = p[1] - e[1]
-        val z = p[2] - e[2]
+        val vector = geocentricVector(body, jd)
+        val x = vector[0]
+        val y = vector[1]
+        val z = vector[2]
         val r = sqrt(x * x + y * y + z * z)
         // JPL's elements are referred to J2000; bring the longitude to the
         // equinox of date, which is what the Sun and Moon already use.
@@ -411,6 +419,93 @@ object Astro {
         val beta = deg(asin(z / r))
         return eclipticToEquatorial(lambda, beta, meanObliquity(jd))
     }
+
+    /** Earth's heliocentric distance in au — also the Sun's geocentric distance. */
+    fun earthDistanceAu(jd: Double): Double {
+        val e = heliocentric(EARTH_ELEMENTS, (jd - J2000) / 36525.0)
+        return sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2])
+    }
+
+    /** A planet's heliocentric distance in au. */
+    fun heliocentricDistanceAu(body: SolarBody, jd: Double): Double {
+        val p = heliocentric(PLANET_ELEMENTS.getValue(body), (jd - J2000) / 36525.0)
+        return sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2])
+    }
+
+    /** A planet's geocentric distance in au. */
+    fun planetDistanceAu(body: SolarBody, jd: Double): Double {
+        val vector = geocentricVector(body, jd)
+        return sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2])
+    }
+
+    /** The Sun's or planet's distance from the Earth in km. */
+    fun bodyDistanceKm(body: SolarBody, jd: Double): Double = when (body) {
+        SolarBody.SUN -> earthDistanceAu(jd) * AU_KM
+        SolarBody.MOON -> moon(jd).distanceKm
+        else -> planetDistanceAu(body, jd) * AU_KM
+    }
+
+    /** Phase angle (Sun–body–Earth) in degrees; 0 is full for a planet. */
+    fun phaseAngleDeg(body: SolarBody, jd: Double): Double? = when (body) {
+        SolarBody.MOON -> {
+            val phase = moonPhase(jd)
+            180.0 - phase.elongationDeg
+        }
+        SolarBody.SUN -> null
+        else -> {
+            val r = heliocentricDistanceAu(body, jd)
+            val delta = planetDistanceAu(body, jd)
+            val earth = earthDistanceAu(jd)
+            val cosI = ((r * r + delta * delta - earth * earth) / (2.0 * r * delta)).coerceIn(-1.0, 1.0)
+            deg(acos(cosI))
+        }
+    }
+
+    /** Illuminated fraction of a planet's disc, 0..1. */
+    fun planetIllumination(body: SolarBody, jd: Double): Double? {
+        val angle = phaseAngleDeg(body, jd) ?: return null
+        return (1.0 + cos(rad(angle))) / 2.0
+    }
+
+    /**
+     * Approximate apparent magnitude, from the standard distance and phase
+     * formulae (Meeus ch. 41, low-precision terms). Good to a few tenths.
+     */
+    fun magnitude(body: SolarBody, jd: Double): Double? {
+        return when (body) {
+            SolarBody.SUN -> -26.74
+            SolarBody.MOON -> {
+                val i = phaseAngleDeg(body, jd) ?: return null
+                -12.73 + 0.026 * abs(i) + 4e-9 * i * i * i * i
+            }
+            else -> {
+                val r = heliocentricDistanceAu(body, jd)
+                val delta = planetDistanceAu(body, jd)
+                val i = phaseAngleDeg(body, jd) ?: 0.0
+                val base = 5.0 * kotlin.math.log10(r * delta)
+                when (body) {
+                    SolarBody.MERCURY -> -0.42 + base + 0.0380 * i - 0.000273 * i * i + 0.000002 * i * i * i
+                    SolarBody.VENUS -> -4.40 + base + 0.0009 * i + 0.000239 * i * i - 0.00000065 * i * i * i
+                    SolarBody.MARS -> -1.52 + base + 0.016 * i
+                    SolarBody.JUPITER -> -9.40 + base + 0.005 * i
+                    SolarBody.SATURN -> -8.88 + base
+                    SolarBody.URANUS -> -7.19 + base
+                    SolarBody.NEPTUNE -> -6.87 + base
+                    else -> null
+                }
+            }
+        }
+    }
+
+    /** Angular elongation from the Sun in degrees, 0..180. */
+    fun elongationDeg(body: SolarBody, jd: Double): Double? {
+        if (body == SolarBody.SUN) return null
+        return angularSeparation(equatorialFor(body, jd), sun(jd))
+    }
+
+    /** Light-travel time from a body to the Earth, in seconds. */
+    fun lightTimeSeconds(body: SolarBody, jd: Double): Double =
+        bodyDistanceKm(body, jd) / 299_792.458
 
     fun equatorialFor(body: SolarBody, jd: Double): Equatorial = when (body) {
         SolarBody.SUN -> sun(jd)

@@ -3,6 +3,26 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.0]
+### Note
+- Phase 2: the atlas. The star and deep-sky catalogues are bundled on the phone, with a horizon dome, a zoomable sky chart, layer switches, Find and an information panel for anything tapped. The app is now a shell: the atlas is the core, and modules (Tonight first) sit beside it with switches in Settings.
+### Added
+- **Bundled catalogues.** Every star in HYG v3.6.1 down to magnitude 10.5 (plus every named and Bayer star), about 113,000 in all, and about 12,600 deep-sky objects from OpenNGC, stored in a compact SQLite database inside the APK; plus the 88 constellation figures, names and IAU boundaries. Built by `tools/build_catalog.py`; first open copies the database out of the APK once.
+- **Horizon view.** The whole sky above the chosen place, drawn as a dome: stars coloured by colour index and sized by magnitude, constellation figures and names, deep-sky symbols, the ecliptic, the Sun, Moon (with its phase) and planets, and a day/twilight/night sky tint from the Sun's altitude. Tap anything to read it.
+- **Sky Area view.** A scrollable, pinch-zoomable stereographic chart from the whole sky down to half a degree, with an equatorial grid, an optional alt-az grid, IAU boundaries, constellation figures, deep-sky symbols sized by their real extent, stars down to a chosen magnitude limit, and labels that stay out of each other's way.
+- **Layers.** Constellations (names, figures, boundaries), stars (proper names, Bayer letters, Flamsteed numbers, magnitude limit), planets and Moon, ecliptic, deep sky by group with its own magnitude limit, equatorial and alt-az grids, cardinal points. Everything is remembered.
+- **Find.** Search stars by proper name, Bayer or Flamsteed designation or HIP/HD/HR number; deep-sky objects by Messier, NGC, IC, common name or cross-identification; and the Sun, Moon and planets. Picking a result opens the Sky Area chart on it and shows its information.
+- **Information panel.** Stars: names, designation, constellation, magnitude, colour index, spectral class, distance, proper motion, variable designation, catalogue numbers and J2000 coordinates. Deep sky: type, constellation, magnitude, surface brightness, apparent size, position angle, Hubble type, other names, notes and cross-identifications. Sun, Moon and planets: right ascension and declination, altitude and azimuth, rise and set, distance, light time, approximate magnitude, phase and elongation, computed on the device.
+- **Modules.** A small `SkyModule` registry and a Settings → Modules list. The atlas is always the core; Tonight is the first module, switchable off. Modules live beside the atlas in a bottom bar; switching one off means its screen is never composed.
+- **Credits** for the bundled data are in Settings.
+### Changed
+- Choosing an observing place moved out of Tonight into a shared control, and the atlas has its own place sheet with the same cities, "Use my location" and typed coordinates.
+- The daily update check now belongs to the app shell rather than to the Tonight screen, so it still runs when Tonight is switched off.
+### Fixed
+- The pitch-black OLED switch is disabled (and explained) while the app is in a light theme, since it only applies in dark themes.
+### Tests
+- Unit tests for the chart projection (centre, round trip, RA wrap, pan angle, focal zoom, clamping, horizon dome) and for the J2000↔date precession against a PyEphem value; text-formatting tests for RA/Dec, distances, sizes, Bayer codes and catalogue titles; and a guard that the committed catalogue assets are present.
+
 ## [0.3.1]
 ### Note
 - Appearance moves into Settings: Light, Dark or Auto (follow the system), plus a pitch-black OLED switch for when the app is dark.

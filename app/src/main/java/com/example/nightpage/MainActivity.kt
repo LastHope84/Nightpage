@@ -14,11 +14,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppearancePrefs.load(this)
+        ModulePrefs.load(this)
         setContent {
             val mode by AppearancePrefs.mode.collectAsState()
             val amoled by AppearancePrefs.amoled.collectAsState()
             NightpageTheme(mode = mode, amoled = amoled) {
-                TonightScreen()
+                NightpageApp()
             }
         }
     }

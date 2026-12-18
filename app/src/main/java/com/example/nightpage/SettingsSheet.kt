@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +69,7 @@ fun SettingsSheet(onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 30.dp)
         ) {
@@ -98,19 +102,73 @@ fun SettingsSheet(onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            // Pitch black is a dark-theme choice only: in light mode the switch
+            // reads as what it is — not applicable — and can't be flipped.
+            val isDark = when (mode) {
+                AppearanceMode.AUTO -> isSystemInDarkTheme()
+                AppearanceMode.LIGHT -> false
+                AppearanceMode.DARK -> true
+            }
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Pitch-black background (OLED)", style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
                     Text(
-                        "Uses pure black when the app is dark.",
+                        "Pitch-black background (OLED)",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (isDark) colors.onSurface else colors.onSurfaceVariant
+                    )
+                    Text(
+                        if (isDark) "Uses pure black when the app is dark."
+                        else "Only applies while Nightpage is dark.",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
                 }
                 Switch(
                     checked = amoled,
+                    enabled = isDark,
                     onCheckedChange = { enabled -> AppearancePrefs.setAmoled(context, enabled) }
                 )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 16.dp),
+                color = colors.outlineVariant
+            )
+
+            // ---- Modules ----
+            Text("Modules", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Atlas", style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                    Text(
+                        "The sky itself: charts, layers, Find and object information. Always on.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                Text("Core", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            }
+            val moduleStates by ModulePrefs.enabled.collectAsState()
+            ModuleRegistry.modules.forEach { module ->
+                val checked = moduleStates[module.id] ?: module.defaultEnabled
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(module.title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                        Text(
+                            module.summary,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = checked,
+                        onCheckedChange = { enabled -> ModulePrefs.setEnabled(context, module, enabled) }
+                    )
+                }
             }
 
             HorizontalDivider(
@@ -204,6 +262,22 @@ fun SettingsSheet(onDismiss: () -> Unit) {
             ) {
                 Text("Check now")
             }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 16.dp),
+                color = colors.outlineVariant
+            )
+
+            // ---- Data & credits ----
+            Text("Data", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Stars: HYG Database v3.6.1 (CC BY-SA 4.0). Deep-sky objects: OpenNGC (CC BY-SA 4.0). " +
+                    "Constellation figures and boundaries: d3-celestial (BSD-3-Clause), after Stellarium. " +
+                    "Sun, Moon and planets are computed on the device.",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
         }
     }
 }
