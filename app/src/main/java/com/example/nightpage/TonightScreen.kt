@@ -252,7 +252,7 @@ fun TonightScreen() {
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "Computed on this device — the Sun, Moon and planets from Meeus and JPL elements. No network needed. ${observer.name}: " +
-                        "${"%.2f".format(Locale.ENGLISH, observer.latitudeDeg)}°, ${"%.2f".format(Locale.ENGLISH, observer.longitudeDeg)}°",
+                        Coordinates.format(observer.latitudeDeg, observer.longitudeDeg),
                     style = MaterialTheme.typography.labelSmall,
                     color = NightPageDim.copy(alpha = 0.8f)
                 )
@@ -288,8 +288,13 @@ private fun LocationChips(current: Observer, onSelect: (Observer) -> Unit) {
     ) {
         chips.forEach { place ->
             val isSelected = place.samePlace(current)
+            val isCity = CITIES.any { it.samePlace(place) }
+            // The device's position and typed places carry their coordinates on
+            // the chip itself: seeing where the sky is computed from matters.
+            val label = if (isCity) place.name
+                else "${place.name} · ${Coordinates.format(place.latitudeDeg, place.longitudeDeg)}"
             Text(
-                text = place.name,
+                text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (isSelected) Color(0xFF0B1322) else NightPageInk,
                 modifier = Modifier

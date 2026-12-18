@@ -3,6 +3,10 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.2.2]
+### Fixed
+- **A chosen place shows its coordinates.** "My location" and typed places now carry their degrees on the selected chip itself — "My location · 41.90° N, 12.50° E" — and in the footer, so it is always visible where the sky is computed from. Cities keep their names alone.
+
 ## [0.2.1]
 ### Note
 - The dome's crowded labels are readable now, and the observing place can be the phone's own position or typed coordinates — all optional.

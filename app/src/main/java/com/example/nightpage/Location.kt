@@ -12,7 +12,9 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.example.nightpage.astro.Observer
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.abs
 
 /**
  * The selected observing place, remembered between launches. Positions are
@@ -50,6 +52,16 @@ object Coordinates {
         if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
         val label = name.trim().ifBlank { "Custom" }
         return Observer(label, lat, lon)
+    }
+
+    /** Readable degrees: "41.90° N, 12.50° E". */
+    fun format(latitudeDeg: Double, longitudeDeg: Double): String {
+        val northSouth = if (latitudeDeg >= 0) "N" else "S"
+        val eastWest = if (longitudeDeg >= 0) "E" else "W"
+        return String.format(
+            Locale.ENGLISH, "%.2f° %s, %.2f° %s",
+            abs(latitudeDeg), northSouth, abs(longitudeDeg), eastWest
+        )
     }
 }
 

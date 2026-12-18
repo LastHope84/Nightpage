@@ -31,4 +31,10 @@ class CoordinatesTest {
         assertNull(Coordinates.parse("Bad", "not a number", "0"))
         assertNull(Coordinates.parse("Bad", "", ""))
     }
+
+    @Test
+    fun formatsCoordinatesForTheChip() {
+        assertEquals("41.90° N, 12.50° E", Coordinates.format(41.9028, 12.4964))
+        assertEquals("33.90° S, 70.70° W", Coordinates.format(-33.9, -70.7))
+    }
 }
