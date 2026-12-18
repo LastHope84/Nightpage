@@ -27,7 +27,34 @@ data class AtlasLayers(
         const val STAR_MAG_MAX = 9.0f
         const val DEEP_SKY_MAG_MIN = 7.0f
         const val DEEP_SKY_MAG_MAX = 14.0f
+
+        /** The horizon dome packs the whole sky into a phone screen, so it
+         *  draws fewer stars and only the curated deep-sky highlights. */
+        const val HORIZON_STAR_MAG = 4.6
+        const val HORIZON_DEEP_SKY_MAG = 8.0
     }
+}
+
+/**
+ * A chart shows fewer stars when the whole sky is on screen and more as you
+ * zoom in, so the configured magnitude limit is a ceiling rather than a
+ * constant crowd of faint points.
+ */
+fun effectiveStarMagLimit(configured: Float, fovDeg: Double): Double = when {
+    fovDeg > 100.0 -> minOf(configured.toDouble(), 4.2)
+    fovDeg > 60.0 -> minOf(configured.toDouble(), 4.8)
+    fovDeg > 35.0 -> minOf(configured.toDouble(), 5.4)
+    fovDeg > 18.0 -> minOf(configured.toDouble(), 6.0)
+    else -> configured.toDouble()
+}
+
+/** The same idea for deep sky: only brighter objects at wide fields. */
+fun effectiveDeepSkyMagLimit(configured: Float, fovDeg: Double): Double = when {
+    fovDeg > 100.0 -> minOf(configured.toDouble(), 8.0)
+    fovDeg > 60.0 -> minOf(configured.toDouble(), 9.0)
+    fovDeg > 35.0 -> minOf(configured.toDouble(), 10.0)
+    fovDeg > 18.0 -> minOf(configured.toDouble(), 10.8)
+    else -> configured.toDouble()
 }
 
 object AtlasLayersStore {

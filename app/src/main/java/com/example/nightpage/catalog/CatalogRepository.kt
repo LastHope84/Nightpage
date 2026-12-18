@@ -20,6 +20,8 @@ data class Constellation(
     val abbr: String,
     val name: String,
     val genitive: String,
+    /** 1 for the 22 major constellations, 2 and 3 for the rest. */
+    val rank: Int,
     /** Figure lines: each is a list of J2000 points joined in order. */
     val lines: List<List<Equatorial>>,
     /** IAU boundary rings (closed polygons, J2000). */
@@ -239,6 +241,25 @@ object CatalogRepository {
         objects
     }
 
+    /**
+     * The curated deep-sky set for the whole-sky dome: every Messier object
+     * plus the brighter named objects. Keeps the dome readable instead of
+     * drawing thousands of faint galaxies.
+     */
+    suspend fun deepSkyHighlights(context: Context, magLimit: Double = 8.0): List<DeepSky> =
+        withContext(Dispatchers.IO) {
+            val db = open(context)
+            val objects = ArrayList<DeepSky>(160)
+            db.rawQuery(
+                "SELECT $DEEP_COLUMNS FROM deepsky " +
+                    "WHERE messier IS NOT NULL OR (common != '' AND COALESCE(vmag, bmag, 99) <= ?)",
+                arrayOf(magLimit.toString())
+            ).use { cursor ->
+                while (cursor.moveToNext()) objects += cursor.toDeepSky()
+            }
+            objects
+        }
+
     suspend fun allDeepSky(context: Context): List<DeepSky> = withContext(Dispatchers.IO) {
         val db = open(context)
         val objects = ArrayList<DeepSky>(12578)
@@ -364,7 +385,9 @@ object CatalogRepository {
                 labelRa = 0.0
                 labelDec = 0.0
             }
-            result += Constellation(abbr, name, genitive, lines, bounds, labelRa, labelDec)
+            result += Constellation(
+                abbr, name, genitive, item.optInt("rank", 3), lines, bounds, labelRa, labelDec
+            )
         }
         return result
     }

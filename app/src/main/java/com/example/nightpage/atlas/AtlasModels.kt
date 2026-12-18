@@ -35,10 +35,10 @@ object AtlasColors {
     val BackgroundTop = Color(0xFF03060E)
     val BackgroundMid = Color(0xFF091428)
     val BackgroundBottom = Color(0xFF172741)
-    val DayTop = Color(0xFF16386B)
-    val DayBottom = Color(0xFF4F7FB4)
-    val TwilightTop = Color(0xFF071226)
-    val TwilightBottom = Color(0xFF3A2E4A)
+    val DayTop = Color(0xFF0B1D3A)
+    val DayBottom = Color(0xFF1E4470)
+    val TwilightTop = Color(0xFF06101F)
+    val TwilightBottom = Color(0xFF23253F)
     val HorizonLine = Color(0xFF8FA6C8).copy(alpha = 0.55f)
     val GridLine = Color(0xFF7E97BC).copy(alpha = 0.18f)
     val GridLabel = Color(0xFF9AA6BC)
@@ -120,11 +120,15 @@ fun starLabelFor(star: Star, layers: AtlasLayers): String? {
     return null
 }
 
-fun deepSkyVisible(deepSky: DeepSky, layers: AtlasLayers): Boolean {
+fun deepSkyVisible(
+    deepSky: DeepSky,
+    layers: AtlasLayers,
+    magLimit: Double = layers.deepSkyMagLimit.toDouble()
+): Boolean {
     if (!layers.deepSky) return false
     if (DeepSkyGroup.of(deepSky.type) !in layers.deepSkyGroups) return false
     val mag = CatalogText.deepSkyBestMagnitude(deepSky) ?: return true
-    return mag <= layers.deepSkyMagLimit
+    return mag <= magLimit
 }
 
 fun bodyVisible(body: SolarBody, layers: AtlasLayers): Boolean =

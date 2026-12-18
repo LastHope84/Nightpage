@@ -3,6 +3,20 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.1]
+### Note
+- The horizon dome was too loud: a whole catalogued sky crammed onto one small circle. It now shows a calmer, planisphere-like sky, and the Sky Area chart thins its stars and deep-sky objects at wide fields, letting them fill in as you zoom.
+### Changed
+- **Horizon view decluttered.** The dome caps at magnitude 4.6 stars with smaller dots, shows only the curated deep-sky highlights (Messier objects and bright named objects) as small quiet symbols, names only the 22 major constellations, the brightest handful of stars, and a few deep-sky names. Day and twilight tints are deeper and less bright.
+- **Sky Area adapts to zoom.** Effective ceilings thin stars and deep-sky objects when the field of view is wide and lift to your chosen layer limits as you zoom in. The initial Sky Area opens at a 90° field.
+- A star or deep-sky object chosen from Find stays drawn even if it sits below the chart's current magnitude ceiling, and Find picks a sensible zoom for its type (10° for stars, 12° for deep sky, 30° for planets).
+### Added
+- Constellation data carries the major/minor rank used by the horizon view's name filter.
+### Tests
+- Tests for the zoom-dependent magnitude ceilings.
+### Fixed
+- Searching for a faint catalogue star no longer centres the chart on an invisible point.
+
 ## [0.4.0]
 ### Note
 - Phase 2: the atlas. The star and deep-sky catalogues are bundled on the phone, with a horizon dome, a zoomable sky chart, layer switches, Find and an information panel for anything tapped. The app is now a shell: the atlas is the core, and modules (Tonight first) sit beside it with switches in Settings.

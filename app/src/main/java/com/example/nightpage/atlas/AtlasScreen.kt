@@ -105,7 +105,7 @@ fun AtlasScreen() {
     var showFind by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(AtlasViewMode.HORIZON) }
     var layers by remember { mutableStateOf(AtlasLayersStore.load(context)) }
-    var view by remember { mutableStateOf(ChartView(raDeg = 0.0, decDeg = 30.0, fovDeg = 110.0)) }
+    var view by remember { mutableStateOf(ChartView(raDeg = 0.0, decDeg = 30.0, fovDeg = 90.0)) }
     var skyViewTouched by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<AtlasTarget?>(null) }
 
@@ -178,7 +178,12 @@ fun AtlasScreen() {
             return@produceState
         }
         value = withContext(Dispatchers.IO) {
-            CatalogRepository.allStars(context, min(layers.starMagLimit.toDouble(), 8.0))
+            // The whole sky on a phone screen: cap the dome's stars so it looks
+            // like a planisphere, not a snowstorm. Zoom in on Sky Area for more.
+            CatalogRepository.allStars(
+                context,
+                min(layers.starMagLimit.toDouble(), AtlasLayers.HORIZON_STAR_MAG)
+            )
         }
     }
 
@@ -191,7 +196,9 @@ fun AtlasScreen() {
             value = emptyList()
             return@produceState
         }
-        value = withContext(Dispatchers.IO) { CatalogRepository.allDeepSky(context) }
+        value = withContext(Dispatchers.IO) {
+            CatalogRepository.deepSkyHighlights(context, AtlasLayers.HORIZON_DEEP_SKY_MAG)
+        }
     }
 
     val viewKey = remember(view) { viewBucketKey(view) }
@@ -246,7 +253,7 @@ fun AtlasScreen() {
     fun switchMode(next: AtlasViewMode) {
         if (next == AtlasViewMode.SKY_AREA && !skyViewTouched) {
             val lst = ((Astro.gmstDegrees(jd) + observer.longitudeDeg) % 360.0 + 360.0) % 360.0
-            view = ChartView(lst, observer.latitudeDeg.coerceIn(-65.0, 65.0), 110.0)
+            view = ChartView(lst, observer.latitudeDeg.coerceIn(-65.0, 65.0), 90.0)
         }
         mode = next
     }
@@ -283,10 +290,15 @@ fun AtlasScreen() {
                 }
             }
             if (resolved != null) {
+                val wantedFov = when (target) {
+                    is AtlasTarget.BodyTarget -> 30.0
+                    is AtlasTarget.DeepSkyTarget -> 12.0
+                    is AtlasTarget.StarTarget -> 10.0
+                }
                 view = ChartView(
                     raDeg = resolved.raJ2000Deg,
                     decDeg = resolved.decJ2000Deg,
-                    fovDeg = if (mode == AtlasViewMode.SKY_AREA) min(view.fovDeg, 25.0) else 25.0
+                    fovDeg = if (mode == AtlasViewMode.SKY_AREA) min(view.fovDeg, wantedFov) else wantedFov
                 )
                 skyViewTouched = true
                 mode = AtlasViewMode.SKY_AREA

@@ -211,6 +211,7 @@ def constellation_names() -> dict[str, dict[str, str]]:
         feature["id"]: {
             "name": feature["properties"].get("name", feature["id"]),
             "gen": feature["properties"].get("gen", feature["properties"].get("name", feature["id"])),
+            "rank": feature["properties"].get("rank", "3"),
         }
         for feature in data["features"]
     }
@@ -441,6 +442,7 @@ def build_constellations() -> int:
             "abbr": abbr,
             "name": info["name"],
             "genitive": info["gen"],
+            "rank": int(info.get("rank", "3")),
             "lines": lines_by_id.get(abbr, []),
             "bounds": bounds_by_id.get(abbr, []),
         })

@@ -358,32 +358,34 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
             drawPath(path, AtlasColors.Ecliptic, style = Stroke(1.2.dp.toPx()))
         }
 
-        // Deep-sky symbols.
-        val symbolStroke = Stroke(1.1.dp.toPx())
+        // Deep-sky symbols: only the curated highlights are in deepPoints,
+        // and they stay small and quiet against the stars.
+        val symbolStroke = Stroke(0.9.dp.toPx())
         for (p in input.deepPoints) {
             if (p.altitudeDeg < 0.0) continue
             val o = screen(p.altitudeDeg, p.azimuthDeg)
             if (hypot(o.x - cx, o.y - cy) > radius) continue
-            val size = if ((p.deepSky.majorArcmin ?: 0.0) >= 30.0) 8.dp.toPx() else 5.dp.toPx()
+            val size = if ((p.deepSky.majorArcmin ?: 0.0) >= 30.0) 6.dp.toPx() else 3.5.dp.toPx()
             drawDeepSkySymbol(
                 center = o,
                 majorPx = size,
                 minorPx = size * 0.75f,
                 posAngleDeg = 0.0,
                 type = p.deepSky.type,
-                color = AtlasColors.deepSkyColor(p.deepSky.type).copy(alpha = 0.85f),
+                color = AtlasColors.deepSkyColor(p.deepSky.type).copy(alpha = 0.55f),
                 strokeWidth = symbolStroke.width
             )
         }
 
-        // Stars.
+        // Stars: small points, sized for a whole hemisphere on a phone.
         for (p in input.starPoints) {
             if (p.altitudeDeg < 0.0) continue
             val o = screen(p.altitudeDeg, p.azimuthDeg)
             if (hypot(o.x - cx, o.y - cy) > radius) continue
+            val color = AtlasColors.starColor(p.star.ci)
             drawCircle(
-                color = AtlasColors.starColor(p.star.ci),
-                radius = starRadiusPx(p.star.mag),
+                color = if (p.star.mag > 4.0) color.copy(alpha = 0.85f) else color,
+                radius = horizonStarRadiusPx(p.star.mag),
                 center = o
             )
         }
@@ -466,55 +468,56 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         }
     }
 
-    // Constellation names.
+    // Constellation names: only the 22 major figures get a name on the small dome.
     if (input.layers.constellationNames) {
-        configure(11f, AtlasColors.ConstellationName, true, alpha = 225)
+        configure(10f, AtlasColors.ConstellationName, true, alpha = 225)
         for (c in input.constellations) {
+            if (c.rank > 1) continue
             val hor = horizontalOf(c.labelRaDeg, c.labelDecDeg)
             if (hor.altitudeDeg < 4.0) continue
             val o = screen(hor.altitudeDeg, hor.azimuthDeg)
-            if (hypot(o.x - cx, o.y - cy) > radius * 0.96f) continue
+            if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
             lanes.tryPlace(native, paint, c.name.uppercase(Locale.ENGLISH), o.x, o.y)
         }
     }
 
-    // A few deep-sky names: Messier objects and the brightest common names.
-    configure(9f, AtlasColors.DeepSkyLabel, false)
+    // A handful of deep-sky names: the brightest Messier objects and common names.
+    configure(8.5f, AtlasColors.DeepSkyLabel, false)
     val deepCandidates = input.deepPoints
         .filter { p ->
             val mag = CatalogText.deepSkyBestMagnitude(p.deepSky)
-            (p.deepSky.messier != null && (mag ?: 99.0) <= 9.0) ||
-                (CatalogText.deepSkyPrimaryCommon(p.deepSky).isNotBlank() && (mag ?: 99.0) <= 8.0)
+            (p.deepSky.messier != null && (mag ?: 99.0) <= 8.0) ||
+                (CatalogText.deepSkyPrimaryCommon(p.deepSky).isNotBlank() && (mag ?: 99.0) <= 7.5)
         }
         .sortedWith(
             compareBy<HorizonDeepPoint> { if (it.deepSky.messier != null) 0 else 1 }
                 .thenBy { CatalogText.deepSkyBestMagnitude(it.deepSky) ?: 99.0 }
         )
-        .take(10)
+        .take(6)
     for (p in deepCandidates) {
         val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (hypot(o.x - cx, o.y - cy) > radius * 0.96f) continue
+        if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
         val label = CatalogText.deepSkyChartLabel(p.deepSky)
         if (label.isNotBlank()) {
             lanes.tryPlace(native, paint, label, o.x, o.y - 7.dp.toPx())
         }
     }
 
-    // Star names / Bayer letters for the brightest stars.
-    configure(10f, AtlasColors.StarLabel, false)
+    // Star names / Bayer letters: just the brightest few.
+    configure(9.5f, AtlasColors.StarLabel, false)
     val starCandidates = input.starPoints
         .filter { p ->
             p.altitudeDeg > 0.0 &&
                 starLabelFor(p.star, input.layers) != null &&
-                p.star.mag <= (if (input.layers.starNames && p.star.name.isNotBlank()) 3.9 else 3.1)
+                p.star.mag <= (if (input.layers.starNames && p.star.name.isNotBlank()) 2.7 else 2.2)
         }
         .sortedBy { it.star.mag }
-        .take(45)
+        .take(14)
     for (p in starCandidates) {
         val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (hypot(o.x - cx, o.y - cy) > radius * 0.97f) continue
+        if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
         val label = starLabelFor(p.star, input.layers) ?: continue
-        val r = starRadiusPx(p.star.mag)
+        val r = horizonStarRadiusPx(p.star.mag)
         lanes.tryPlace(native, paint, label, o.x, o.y - r - 3.dp.toPx())
     }
 }
@@ -598,6 +601,9 @@ private fun hitTestSkyArea(
     val w = size.width.toDouble()
     val h = size.height.toDouble()
     if (w <= 0.0 || h <= 0.0) return null
+    val fov = input.view.fovDeg.toDouble()
+    val starLimit = effectiveStarMagLimit(input.layers.starMagLimit, fov)
+    val deepLimit = effectiveDeepSkyMagLimit(input.layers.deepSkyMagLimit, fov)
     var best: AtlasTarget? = null
     var bestScore = Float.MAX_VALUE
 
@@ -621,13 +627,14 @@ private fun hitTestSkyArea(
         consider(AtlasTarget.BodyTarget(b.body), o, 8f)
     }
     for (d in input.deepSky) {
-        if (!deepSkyVisible(d, input.layers)) continue
+        if (!deepSkyVisible(d, input.layers, deepLimit)) continue
         val p = ChartProjection.project(d.raDeg, d.decDeg, input.view, w, h) ?: continue
         val o = Offset(p.x.toFloat(), p.y.toFloat())
         if (o.x < 0f || o.x > w || o.y < 0f || o.y > h) continue
         consider(AtlasTarget.DeepSkyTarget(d.id), o, 2f)
     }
     for (s in input.stars) {
+        if (s.mag > starLimit) continue
         val p = ChartProjection.project(s.raDeg, s.decDeg, input.view, w, h) ?: continue
         val o = Offset(p.x.toFloat(), p.y.toFloat())
         if (o.x < 0f || o.x > w || o.y < 0f || o.y > h) continue
@@ -644,6 +651,8 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     val fov = view.fovDeg
     val wd = w.toDouble()
     val hd = h.toDouble()
+    val starLimit = effectiveStarMagLimit(input.layers.starMagLimit, fov.toDouble())
+    val deepLimit = effectiveDeepSkyMagLimit(input.layers.deepSkyMagLimit, fov.toDouble())
 
     fun project(ra: Double, dec: Double): Offset? {
         val p = ChartProjection.project(ra, dec, view, wd, hd) ?: return null
@@ -840,8 +849,9 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     val minSymbol = 7.dp.toPx()
     val maxSymbol = max(w, h)
     val symbolStroke = Stroke(1.15.dp.toPx())
+    val selectedDeepId = (input.target as? AtlasTarget.DeepSkyTarget)?.id
     for (d in input.deepSky) {
-        if (!deepSkyVisible(d, input.layers)) continue
+        if (!deepSkyVisible(d, input.layers, deepLimit) && d.id != selectedDeepId) continue
         val o = project(d.raDeg, d.decDeg) ?: continue
         if (o.x < -maxSymbol || o.x > w + maxSymbol || o.y < -maxSymbol || o.y > h + maxSymbol) continue
         val majorArcmin = d.majorArcmin ?: 1.0
@@ -859,8 +869,11 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
         )
     }
 
-    // Stars.
+    // Stars, down to the effective limit for this field of view. A star chosen
+    // from Find is always drawn, even if it sits below the chart's limit.
+    val selectedStarId = (input.target as? AtlasTarget.StarTarget)?.id
     for (s in input.stars) {
+        if (s.mag > starLimit && s.id != selectedStarId) continue
         val o = project(s.raDeg, s.decDeg) ?: continue
         if (o.x < -8f || o.x > w + 8f || o.y < -8f || o.y > h + 8f) continue
         drawCircle(AtlasColors.starColor(s.ci), starRadiusPx(s.mag), o)
@@ -942,7 +955,7 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     configure(9.5f, AtlasColors.DeepSkyLabel, false)
     val deepCandidates = input.deepSky
         .filter { d ->
-            deepSkyVisible(d, input.layers) &&
+            deepSkyVisible(d, input.layers, deepLimit) &&
                 (d.messier != null || CatalogText.deepSkyPrimaryCommon(d).isNotBlank()) &&
                 (CatalogText.deepSkyBestMagnitude(d) ?: (if (d.messier != null) 0.0 else 99.0)) <= deepLabelMagLimit
         }
@@ -961,7 +974,7 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     }
 
     // Star labels.
-    val starLabelLimit = starLabelMagThreshold(fov.toDouble())
+    val starLabelLimit = minOf(starLabelMagThreshold(fov.toDouble()), starLimit)
     configure(10f, AtlasColors.StarLabel, false)
     val starCandidates = input.stars
         .filter { it.mag <= starLabelLimit && starLabelFor(it, input.layers) != null }
@@ -1001,7 +1014,10 @@ private class LabelLanes {
 }
 
 private fun DrawScope.starRadiusPx(mag: Double): Float =
-    (5.6f - 0.62f * mag.toFloat()).coerceIn(0.85f, 5.5f).dp.toPx()
+    (5.0f - 0.58f * mag.toFloat()).coerceIn(0.8f, 4.8f).dp.toPx()
+
+private fun DrawScope.horizonStarRadiusPx(mag: Double): Float =
+    (3.6f - 0.55f * mag.toFloat()).coerceIn(0.65f, 2.7f).dp.toPx()
 
 private fun DrawScope.bodyRadiusPx(body: SolarBody): Float = when (body) {
     SolarBody.SUN -> 6.dp.toPx()
