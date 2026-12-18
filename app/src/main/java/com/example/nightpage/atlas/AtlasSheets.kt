@@ -43,6 +43,7 @@ import com.example.nightpage.astro.Observer
 import com.example.nightpage.astro.SolarBody
 import com.example.nightpage.catalog.CatalogRepository
 import com.example.nightpage.catalog.CatalogText
+import com.example.nightpage.catalog.Constellation
 import com.example.nightpage.catalog.DeepSky
 import com.example.nightpage.catalog.DeepSkyGroup
 import com.example.nightpage.catalog.SearchHit
