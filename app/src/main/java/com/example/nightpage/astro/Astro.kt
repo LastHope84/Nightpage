@@ -127,7 +127,7 @@ object Astro {
 
     // ---- The Moon ----
 
-    private data class Term(val d: Int, val m: Int, val mp: Int, val f: Int, val c: Double.0, val r: Double.0)
+    private data class Term(val d: Int, val m: Int, val mp: Int, val f: Int, val c: Double, val r: Double)
 
     private val MOON_LONGITUDE = listOf(
         Term(0, 0, 1, 0, 6288774.0, -20905355.0),
