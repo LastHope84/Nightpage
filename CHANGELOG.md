@@ -3,6 +3,14 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.3.1]
+### Note
+- Appearance moves into Settings: Light, Dark or Auto (follow the system), plus a pitch-black OLED switch for when the app is dark.
+### Added
+- **Theme choice in Settings.** Light, Dark and Auto as pills; Auto follows the system's dark mode. A "Pitch-black background (OLED)" switch turns the dark theme's background and surfaces pure black so an OLED panel switches those pixels off. Both are remembered between launches.
+- The Tonight screen and Settings now take their colours from the Material theme, so the whole screen follows the choice; the sky panel keeps its own night palette in every theme, being a chart of the night sky.
+- A softer, paper-toned light palette: cream background, warm white cards, deep blue accents.
+
 ## [0.3.0]
 ### Note
 - An updater joins the Tonight screen, and the chosen place shows its coordinates. Built together; 0.2.2 was prepared but not released.

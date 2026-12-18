@@ -90,12 +90,13 @@ private val CITIES = listOf(
     Observer("Palermo", 38.1157, 13.3615)
 )
 
-private val NightPageNight = Color(0xFF070B14)
-private val NightPageInk = Color(0xFFF6F0E2)
-private val NightPageDim = Color(0xFF9AA6BC)
-private val NightPageCard = Color(0xFF111B2C)
-private val NightPageCardEdge = Color(0xFF1E2D45)
-private val NightPageWarning = Color(0xFFE0B37A)
+// The sky panel is a chart of the night sky whatever theme the app is in,
+// so it keeps its own dark palette; everything around it takes its colours
+// from MaterialTheme.
+private val DomeInk = Color(0xFFF6F0E2)
+private val DomeDim = Color(0xFF9AA6BC)
+private val MoonLit = Color(0xFFF6F0E2)
+private val MoonDark = Color(0xFF283349)
 
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -173,7 +174,7 @@ fun TonightScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(NightPageNight, Color(0xFF0B1322), Color(0xFF101A2C))))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -189,11 +190,11 @@ fun TonightScreen() {
                     "Tonight",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = NightPageInk,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { showSettings = true }) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = NightPageInk)
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onBackground)
                 }
             }
             val snap = snapshot
@@ -202,13 +203,13 @@ fun TonightScreen() {
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = NightPageInk, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground, strokeWidth = 2.dp)
                 }
             } else {
                 Text(
                     "${snap.date.format(DATE_FORMAT)} · ${snap.time.format(TIME_FORMAT)}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NightPageDim
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 LocationChips(observer) {
@@ -238,7 +239,7 @@ fun TonightScreen() {
                         Text(
                             if (locating) "Finding you…" else "Use my location",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NightPageInk
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                     OutlinedButton(
@@ -249,7 +250,7 @@ fun TonightScreen() {
                         Text(
                             "Enter coordinates…",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NightPageInk
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -258,7 +259,7 @@ fun TonightScreen() {
                     Text(
                         message,
                         style = MaterialTheme.typography.labelSmall,
-                        color = NightPageWarning
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -275,7 +276,7 @@ fun TonightScreen() {
                     "Computed on this device — the Sun, Moon and planets from Meeus and JPL elements. No network needed. ${observer.name}: " +
                         Coordinates.format(observer.latitudeDeg, observer.longitudeDeg),
                     style = MaterialTheme.typography.labelSmall,
-                    color = NightPageDim.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
@@ -321,10 +322,10 @@ private fun LocationChips(current: Observer, onSelect: (Observer) -> Unit) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isSelected) Color(0xFF0B1322) else NightPageInk,
+                color = if (isSelected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) NightPageInk else Color(0xFF16233A))
+                    .background(if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onSelect(place) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             )
@@ -346,16 +347,16 @@ private fun CoordinatesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = NightPageCard,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
-            Text("Enter coordinates", color = NightPageInk)
+            Text("Enter coordinates", color = MaterialTheme.colorScheme.onSurface)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "Decimal degrees. North and east positive; south and west negative.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = NightPageDim
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = name,
@@ -379,7 +380,7 @@ private fun CoordinatesDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 error?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = NightPageWarning)
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                 }
             }
         },
@@ -392,12 +393,12 @@ private fun CoordinatesDialog(
                     onConfirm(parsed)
                 }
             }) {
-                Text("Use", color = NightPageInk)
+                Text("Use", color = MaterialTheme.colorScheme.primary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = NightPageDim)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -447,7 +448,7 @@ private fun SkyDome(snap: TonightSnapshot) {
             Text(
                 "No bright planets above the horizon right now.",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageDim,
+                color = DomeDim,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -488,7 +489,7 @@ private fun SkyDome(snap: TonightSnapshot) {
             Text(
                 text = body.body.label,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = NightPageInk,
+                color = DomeInk,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -506,7 +507,7 @@ private fun SkyDome(snap: TonightSnapshot) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             listOf("N", "E", "S", "W", "N").forEach {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = NightPageDim)
+                Text(it, style = MaterialTheme.typography.labelSmall, color = DomeDim)
             }
         }
     }
@@ -537,8 +538,8 @@ fun MoonDisc(
     illumination: Float,
     waxing: Boolean,
     modifier: Modifier = Modifier,
-    lit: Color = NightPageInk,
-    dark: Color = Color(0xFF283349)
+    lit: Color = MoonLit,
+    dark: Color = MoonDark
 ) {
     Canvas(modifier) {
         val radius = size.minDimension / 2f
@@ -578,20 +579,20 @@ private fun MoonCard(snap: TonightSnapshot, modifier: Modifier) {
     val phase = snap.moonPhase
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = BorderStroke(1.dp, NightPageCardEdge)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MoonDisc(phase.illumination.toFloat(), phase.waxing, Modifier.size(38.dp))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("Moon", style = MaterialTheme.typography.labelMedium, color = NightPageDim)
+                    Text("Moon", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         phase.name,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = NightPageInk
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -599,17 +600,17 @@ private fun MoonCard(snap: TonightSnapshot, modifier: Modifier) {
             Text(
                 "${(phase.illumination * 100).roundToInt()}% lit",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageInk
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 "Rises ${snap.moon.riseSet.rise.hhmm()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageDim
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 "Sets ${snap.moon.riseSet.set.hhmm()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageDim
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -619,28 +620,28 @@ private fun MoonCard(snap: TonightSnapshot, modifier: Modifier) {
 private fun SunCard(snap: TonightSnapshot, modifier: Modifier) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = BorderStroke(1.dp, NightPageCardEdge)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text("Sun", style = MaterialTheme.typography.labelMedium, color = NightPageDim)
+            Text("Sun", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             Text(
                 "Rises ${snap.sunTimes.rise.hhmm()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageDim
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 "Sets ${snap.sunTimes.set.hhmm()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageDim
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
-            Text("Astronomical darkness", style = MaterialTheme.typography.labelSmall, color = NightPageDim)
+            Text("Astronomical darkness", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 "${snap.sunTimes.astronomicalDusk.hhmm()} → ${snap.sunTimes.astronomicalDawn.hhmm()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = NightPageInk
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -650,15 +651,15 @@ private fun SunCard(snap: TonightSnapshot, modifier: Modifier) {
 private fun PlanetsCard(snap: TonightSnapshot) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = BorderStroke(1.dp, NightPageCardEdge)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(
                 "Planets",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = NightPageInk
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(4.dp))
             val sorted = snap.planets.sortedWith(
@@ -680,12 +681,12 @@ private fun PlanetsCard(snap: TonightSnapshot) {
                         Text(
                             planet.body.label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (planet.aboveHorizon) NightPageInk else NightPageDim.copy(alpha = 0.75f)
+                            color = if (planet.aboveHorizon) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                         Text(
                             "Rises ${planet.riseSet.rise.hhmm()} · Sets ${planet.riseSet.set.hhmm()}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = NightPageDim
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
@@ -695,7 +696,7 @@ private fun PlanetsCard(snap: TonightSnapshot) {
                             "below horizon"
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (planet.aboveHorizon) NightPageInk else NightPageDim.copy(alpha = 0.75f)
+                        color = if (planet.aboveHorizon) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
             }

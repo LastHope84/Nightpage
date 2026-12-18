@@ -3,10 +3,8 @@ package com.example.nightpage
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 /**
  * Nightpage. Phase 1 shows the astronomy core at work on the Tonight screen;
@@ -15,28 +13,13 @@ import androidx.compose.ui.graphics.Color
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppearancePrefs.load(this)
         setContent {
-            NightpageTheme {
+            val mode by AppearancePrefs.mode.collectAsState()
+            val amoled by AppearancePrefs.amoled.collectAsState()
+            NightpageTheme(mode = mode, amoled = amoled) {
                 TonightScreen()
             }
         }
     }
-}
-
-private val ThemeNight = Color(0xFF070B14)
-private val ThemeInk = Color(0xFFF6F0E2)
-
-@Composable
-private fun NightpageTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = ThemeInk,
-            onPrimary = ThemeNight,
-            background = ThemeNight,
-            onBackground = ThemeInk,
-            surface = ThemeNight,
-            onSurface = ThemeInk
-        ),
-        content = content
-    )
 }
