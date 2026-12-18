@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -75,22 +76,9 @@ private data class HorizonInputs(
     val layers: AtlasLayers,
     val moonPhase: MoonPhase,
     val target: AtlasTarget?,
-    val onSelect: (AtlasTarget) -> Unit
-)
-
-private data class SkyAreaInputs(
-    val view: ChartView,
-    val stars: List<Star>,
-    val deepSky: List<DeepSky>,
-    val bodies: List<BodyPosition>,
-    val constellations: List<Constellation>,
-    val layers: AtlasLayers,
-    val moonPhase: MoonPhase,
-    val target: AtlasTarget?,
     val onSelect: (AtlasTarget) -> Unit,
-    val onViewChange: (ChartView) -> Unit,
-    val observer: Observer,
-    val jd: Double
+    val view: HorizonView,
+    val onViewChange: (HorizonView) -> Unit
 )
 
 // ---- Horizon view ----
@@ -106,10 +94,11 @@ fun HorizonChart(
     layers: AtlasLayers,
     moonPhase: MoonPhase,
     target: AtlasTarget?,
-    onSelect: (AtlasTarget) -> Unit
+    onSelect: (AtlasTarget) -> Unit,
+    view: HorizonView,
+    onViewChange: (HorizonView) -> Unit
 ) {
     val density = LocalDensity.current
-    val insetPx = with(density) { 24.dp.toPx() }
     val thresholdPx = with(density) { 28.dp.toPx() }
 
     val starPoints by produceState(
@@ -118,10 +107,10 @@ fun HorizonChart(
         key2 = observer to jd
     ) {
         value = withContext(Dispatchers.Default) {
-            stars.mapNotNull { star ->
+            stars.map { star ->
                 val eqDate = Precession.fromJ2000(Equatorial(star.raDeg, star.decDeg), jd)
                 val h = Astro.toHorizontal(eqDate, jd, observer.latitudeDeg, observer.longitudeDeg)
-                if (h.altitudeDeg > -1.0) HorizonStarPoint(star, h.altitudeDeg, h.azimuthDeg) else null
+                HorizonStarPoint(star, h.altitudeDeg, h.azimuthDeg)
             }
         }
     }
@@ -135,21 +124,21 @@ fun HorizonChart(
             if (!layers.deepSky) {
                 emptyList()
             } else {
-                deepSky.filter { d ->
-                    DeepSkyGroup.of(d.type) in layers.deepSkyGroups &&
-                        (CatalogText.deepSkyBestMagnitude(d) ?: 0.0) <= layers.deepSkyMagLimit
-                }.mapNotNull { d ->
+                deepSky.filter { d -> deepSkyVisible(d, layers) }.map { d ->
                     val eqDate = Precession.fromJ2000(Equatorial(d.raDeg, d.decDeg), jd)
                     val h = Astro.toHorizontal(eqDate, jd, observer.latitudeDeg, observer.longitudeDeg)
-                    if (h.altitudeDeg > 0.0) HorizonDeepPoint(d, h.altitudeDeg, h.azimuthDeg) else null
+                    HorizonDeepPoint(d, h.altitudeDeg, h.azimuthDeg)
                 }
             }
         }
     }
 
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
-    val latest = rememberUpdatedState(
-        HorizonInputs(observer, jd, bodies, starPoints, deepPoints, constellations, layers, moonPhase, target, onSelect)
+    val latest: State<HorizonInputs> = rememberUpdatedState(
+        HorizonInputs(
+            observer, jd, bodies, starPoints, deepPoints, constellations, layers,
+            moonPhase, target, onSelect, view, onViewChange
+        )
     )
 
     Box(Modifier.fillMaxSize().background(AtlasColors.Background)) {
@@ -161,9 +150,33 @@ fun HorizonChart(
                     detectTapGestures { position ->
                         val input = latest.value
                         if (canvasSize.width > 0) {
-                            val hit = hitTestHorizon(position, canvasSize, input, insetPx, thresholdPx)
+                            val hit = hitTestHorizon(position, canvasSize, input, thresholdPx)
                             if (hit != null) input.onSelect(hit)
                         }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        val input = latest.value
+                        val size = canvasSize
+                        if (size.width == 0 || size.height == 0) return@detectTransformGestures
+                        var next = input.view
+                        if (zoom != 1f) {
+                            next = HorizonSkyProjection.zoom(
+                                next, zoom.toDouble(),
+                                centroid.x.toDouble(), centroid.y.toDouble(),
+                                size.width.toDouble(), size.height.toDouble()
+                            )
+                        }
+                        if (pan != Offset.Zero) {
+                            next = HorizonSkyProjection.pan(
+                                next,
+                                pan.x.toDouble(), pan.y.toDouble(),
+                                size.width.toDouble(), size.height.toDouble(),
+                                centroid.x.toDouble(), centroid.y.toDouble()
+                            )
+                        }
+                        input.onViewChange(next)
                     }
                 }
         ) {
@@ -176,22 +189,18 @@ private fun hitTestHorizon(
     position: Offset,
     size: IntSize,
     input: HorizonInputs,
-    insetPx: Float,
     thresholdPx: Float
 ): AtlasTarget? {
-    val w = size.width.toFloat()
-    val h = size.height.toFloat()
-    val cx = w / 2f
-    val cy = h / 2f
-    val radius = min(w, h) / 2f - insetPx
-    if (radius <= 0f) return null
+    val w = size.width.toDouble()
+    val h = size.height.toDouble()
+    if (w <= 0.0 || h <= 0.0) return null
 
-    fun screen(alt: Double, az: Double): Offset {
-        val p = HorizonProjection.project(Horizontal(alt, az), radius.toDouble())
-        return Offset(cx + p.x.toFloat(), cy + p.y.toFloat())
+    fun screen(alt: Double, az: Double): Offset? {
+        val p = HorizonSkyProjection.project(az, alt, input.view, w, h) ?: return null
+        return Offset(p.x.toFloat(), p.y.toFloat())
     }
 
-    fun inside(o: Offset): Boolean = hypot(o.x - cx, o.y - cy) <= radius + 4f
+    fun onScreen(o: Offset): Boolean = o.x >= -4f && o.x <= w + 4f && o.y >= -4f && o.y <= h + 4f
 
     var best: AtlasTarget? = null
     var bestScore = Float.MAX_VALUE
@@ -207,19 +216,17 @@ private fun hitTestHorizon(
     }
 
     for (b in input.bodies) {
-        if (!bodyVisible(b.body, input.layers) || b.horizontal.altitudeDeg < 0.0) continue
-        val o = screen(b.horizontal.altitudeDeg, b.horizontal.azimuthDeg)
-        if (inside(o)) consider(AtlasTarget.BodyTarget(b.body), o, 8f)
+        if (!bodyVisible(b.body, input.layers)) continue
+        val o = screen(b.horizontal.altitudeDeg, b.horizontal.azimuthDeg) ?: continue
+        if (onScreen(o)) consider(AtlasTarget.BodyTarget(b.body), o, 8f)
     }
     for (p in input.deepPoints) {
-        if (p.altitudeDeg < 0.0) continue
-        val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (inside(o)) consider(AtlasTarget.DeepSkyTarget(p.deepSky.id), o, 2f)
+        val o = screen(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (onScreen(o)) consider(AtlasTarget.DeepSkyTarget(p.deepSky.id), o, 2f)
     }
     for (p in input.starPoints) {
-        if (p.altitudeDeg < 0.0) continue
-        val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (inside(o)) {
+        val o = screen(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (onScreen(o)) {
             val bonus = ((6.0 - p.star.mag).coerceIn(0.0, 6.0) * 1.2).toFloat() + 1f
             consider(AtlasTarget.StarTarget(p.star.id), o, bonus)
         }
@@ -228,15 +235,23 @@ private fun hitTestHorizon(
 }
 
 private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float) {
-    drawRect(AtlasColors.Background)
+    if (w <= 0f || h <= 0f) return
     val cx = w / 2f
     val cy = h / 2f
-    val radius = min(w, h) / 2f - 24.dp.toPx()
-    if (radius <= 4f) return
+    val wd = w.toDouble()
+    val hd = h.toDouble()
+    val view = input.view
+    val centerAlt = HorizonSkyProjection.center(view).altitudeDeg
 
-    fun screen(alt: Double, az: Double): Offset {
-        val p = HorizonProjection.project(Horizontal(alt, az), radius.toDouble())
-        return Offset(cx + p.x.toFloat(), cy + p.y.toFloat())
+    fun projectPoint(alt: Double, az: Double): XY? {
+        val p = HorizonSkyProjection.project(az, alt, view, wd, hd) ?: return null
+        if (abs(p.x) > 12.0 * wd || abs(p.y) > 12.0 * hd) return null
+        return p
+    }
+
+    fun screenOrNull(alt: Double, az: Double): Offset? {
+        val p = projectPoint(alt, az) ?: return null
+        return Offset(p.x.toFloat(), p.y.toFloat())
     }
 
     fun horizontalOf(ra: Double, dec: Double): Horizontal {
@@ -248,104 +263,88 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
     val skyBrush = when {
         sunAlt > -0.8 -> Brush.verticalGradient(
             listOf(AtlasColors.DayTop, AtlasColors.DayBottom),
-            startY = cy - radius,
-            endY = cy + radius
+            startY = 0f,
+            endY = h
         )
         sunAlt > -18.0 -> Brush.verticalGradient(
             listOf(AtlasColors.TwilightTop, AtlasColors.BackgroundMid, AtlasColors.TwilightBottom),
-            startY = cy - radius,
-            endY = cy + radius
+            startY = 0f,
+            endY = h
         )
         else -> Brush.verticalGradient(
             listOf(AtlasColors.BackgroundTop, AtlasColors.BackgroundMid, AtlasColors.BackgroundBottom),
-            startY = cy - radius,
-            endY = cy + radius
+            startY = 0f,
+            endY = h
         )
     }
+    drawRect(brush = skyBrush)
 
-    val bodyAnchors = ArrayList<Pair<BodyPosition, Offset>>()
-
-    val dome = Path().apply { addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius)) }
-    clipPath(dome) {
-        drawRect(
-            brush = skyBrush,
-            topLeft = Offset(cx - radius, cy - radius),
-            size = Size(radius * 2f, radius * 2f)
-        )
-
-        // Alt-az grid: altitude circles every 30°, azimuth spokes every 30°.
-        if (input.layers.altAzGrid) {
-            val gridStroke = Stroke(1.dp.toPx())
-            for (alt in listOf(30.0, 60.0)) {
-                val r = radius * ((90.0 - alt) / 90.0).toFloat()
-                drawCircle(AtlasColors.GridLine, r, Offset(cx, cy), style = gridStroke)
+    // The horizon: a great circle, which a stereographic projection maps to a
+    // circle in the chart. Its plane normal is the zenith in camera
+    // coordinates: (right.z, up.z, forward.z). The side containing the view
+    // centre is the hemisphere the camera is in, so the other side is washed
+    // darker as "below the horizon".
+    val scale = HorizonSkyProjection.scale(view.fovDeg, wd, hd)
+    val nx = view.rightZ
+    val ny = view.upZ
+    val nz = view.rightX * view.upY - view.rightY * view.upX
+    if (abs(nz) >= 0.08) {
+        val cxp = (w / 2.0 + 2.0 * nx / nz * scale).toFloat()
+        val cyp = (h / 2.0 - 2.0 * ny / nz * scale).toFloat()
+        val rp = abs(2.0 / nz * scale).toFloat()
+        val dc = hypot(cxp - cx, cyp - cy)
+        val halfDiag = hypot(w / 2.0, h / 2.0)
+        val screenInside = dc + halfDiag < rp
+        val circle = Path().apply { addOval(Rect(cxp - rp, cyp - rp, cxp + rp, cyp + rp)) }
+        if (centerAlt >= 0.0) {
+            if (!screenInside) {
+                val full = Path().apply { addRect(Rect(0f, 0f, w, h)) }
+                val outside = Path()
+                outside.op(full, circle, PathOperation.Difference)
+                drawPath(outside, AtlasColors.BelowHorizon)
+                drawCircle(AtlasColors.HorizonLine, rp, Offset(cxp, cyp), style = Stroke(1.5.dp.toPx()))
             }
-            var az = 0.0
-            while (az < 360.0) {
-                val edge = screen(0.0, az)
-                drawLine(AtlasColors.GridLine, Offset(cx, cy), edge, strokeWidth = 1.dp.toPx())
-                az += 30.0
+        } else {
+            if (screenInside) {
+                drawRect(AtlasColors.BelowHorizon)
+            } else {
+                drawPath(circle, AtlasColors.BelowHorizon)
+                drawCircle(AtlasColors.HorizonLine, rp, Offset(cxp, cyp), style = Stroke(1.5.dp.toPx()))
             }
         }
-
-        // Constellations: IAU boundaries first, then figures.
-        if (input.layers.constellationBounds) {
-            val stroke = Stroke(0.8.dp.toPx())
-            for (c in input.constellations) {
-                for (ring in c.bounds) {
-                    if (ring.size < 3) continue
-                    val path = Path()
-                    var pen = false
-                    for (i in 0..ring.size) {
-                        val pt = ring[i % ring.size]
-                        val hor = horizontalOf(pt.raDeg, pt.decDeg)
-                        if (hor.altitudeDeg >= 0.0) {
-                            val o = screen(hor.altitudeDeg, hor.azimuthDeg)
-                            if (pen) path.lineTo(o.x, o.y) else {
-                                path.moveTo(o.x, o.y)
-                                pen = true
-                            }
-                        } else {
-                            pen = false
-                        }
-                    }
-                    drawPath(path, AtlasColors.ConstellationBoundary, style = stroke)
+    } else {
+        // The camera is almost on the horizon, where the circle opens into a
+        // line; draw the sampled horizon line without a wash.
+        val horizonPath = Path()
+        var horizonPen = false
+        var horizonAz = 0.0
+        while (horizonAz <= 360.0) {
+            val p = projectPoint(0.0, horizonAz)
+            if (p != null) {
+                val x = p.x.toFloat()
+                val y = p.y.toFloat()
+                if (horizonPen) horizonPath.lineTo(x, y) else {
+                    horizonPath.moveTo(x, y)
+                    horizonPen = true
                 }
+            } else {
+                horizonPen = false
             }
+            horizonAz += 2.0
         }
-        if (input.layers.constellationLines) {
-            val stroke = Stroke(1.dp.toPx(), cap = StrokeCap.Round)
-            for (c in input.constellations) {
-                for (segment in c.lines) {
-                    val path = Path()
-                    var pen = false
-                    for (pt in segment) {
-                        val hor = horizontalOf(pt.raDeg, pt.decDeg)
-                        if (hor.altitudeDeg >= 0.0) {
-                            val o = screen(hor.altitudeDeg, hor.azimuthDeg)
-                            if (pen) path.lineTo(o.x, o.y) else {
-                                path.moveTo(o.x, o.y)
-                                pen = true
-                            }
-                        } else {
-                            pen = false
-                        }
-                    }
-                    drawPath(path, AtlasColors.ConstellationLine, style = stroke)
-                }
-            }
-        }
+        drawPath(horizonPath, AtlasColors.HorizonLine, style = Stroke(1.5.dp.toPx()))
+    }
 
-        // Ecliptic.
-        if (input.layers.ecliptic) {
+    // Alt-az grid: altitude circles and azimuth spokes.
+    if (input.layers.altAzGrid) {
+        val gridWidth = 1.dp.toPx()
+        for (alt in listOf(-60.0, -30.0, 30.0, 60.0)) {
             val path = Path()
             var pen = false
-            var lambda = 0.0
-            while (lambda <= 360.0) {
-                val eq = Astro.eclipticToEquatorial(lambda, 0.0, J2000_OBLIQUITY)
-                val hor = horizontalOf(eq.raDeg, eq.decDeg)
-                if (hor.altitudeDeg >= 0.0) {
-                    val o = screen(hor.altitudeDeg, hor.azimuthDeg)
+            var az = 0.0
+            while (az <= 360.0) {
+                val o = screenOrNull(alt, az)
+                if (o != null) {
                     if (pen) path.lineTo(o.x, o.y) else {
                         path.moveTo(o.x, o.y)
                         pen = true
@@ -353,95 +352,162 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
                 } else {
                     pen = false
                 }
-                lambda += 2.0
+                az += 3.0
             }
-            drawPath(path, AtlasColors.Ecliptic, style = Stroke(1.2.dp.toPx()))
+            drawPath(path, AtlasColors.GridLine, style = Stroke(gridWidth))
         }
+        var az = 0.0
+        while (az < 360.0) {
+            val path = Path()
+            var pen = false
+            var alt = -90.0
+            while (alt <= 90.0) {
+                val o = screenOrNull(alt, az)
+                if (o != null) {
+                    if (pen) path.lineTo(o.x, o.y) else {
+                        path.moveTo(o.x, o.y)
+                        pen = true
+                    }
+                } else {
+                    pen = false
+                }
+                alt += 3.0
+            }
+            drawPath(path, AtlasColors.GridLine, style = Stroke(gridWidth))
+            az += 30.0
+        }
+    }
 
-        // Deep-sky symbols: only the curated highlights are in deepPoints,
-        // and they stay small and quiet against the stars.
-        val symbolStroke = Stroke(0.9.dp.toPx())
-        for (p in input.deepPoints) {
-            if (p.altitudeDeg < 0.0) continue
-            val o = screen(p.altitudeDeg, p.azimuthDeg)
-            if (hypot(o.x - cx, o.y - cy) > radius) continue
-            val size = if ((p.deepSky.majorArcmin ?: 0.0) >= 30.0) 6.dp.toPx() else 3.5.dp.toPx()
-            drawDeepSkySymbol(
-                center = o,
-                majorPx = size,
-                minorPx = size * 0.75f,
-                posAngleDeg = 0.0,
-                type = p.deepSky.type,
-                color = AtlasColors.deepSkyColor(p.deepSky.type).copy(alpha = 0.55f),
-                strokeWidth = symbolStroke.width
-            )
+    // Constellations: IAU boundaries first, then figures.
+    if (input.layers.constellationBounds) {
+        val stroke = Stroke(0.8.dp.toPx())
+        for (c in input.constellations) {
+            for (ring in c.bounds) {
+                if (ring.size < 3) continue
+                val path = Path()
+                var pen = false
+                for (i in 0..ring.size) {
+                    val pt = ring[i % ring.size]
+                    val hor = horizontalOf(pt.raDeg, pt.decDeg)
+                    val o = screenOrNull(hor.altitudeDeg, hor.azimuthDeg)
+                    if (o != null) {
+                        if (pen) path.lineTo(o.x, o.y) else {
+                            path.moveTo(o.x, o.y)
+                            pen = true
+                        }
+                    } else {
+                        pen = false
+                    }
+                }
+                drawPath(path, AtlasColors.ConstellationBoundary, style = stroke)
+            }
         }
-
-        // Stars: small points, sized for a whole hemisphere on a phone.
-        for (p in input.starPoints) {
-            if (p.altitudeDeg < 0.0) continue
-            val o = screen(p.altitudeDeg, p.azimuthDeg)
-            if (hypot(o.x - cx, o.y - cy) > radius) continue
-            val color = AtlasColors.starColor(p.star.ci)
-            drawCircle(
-                color = if (p.star.mag > 4.0) color.copy(alpha = 0.85f) else color,
-                radius = horizonStarRadiusPx(p.star.mag),
-                center = o
-            )
-        }
-
-        // Sun, Moon and planets.
-        for (b in input.bodies) {
-            if (!bodyVisible(b.body, input.layers) || b.horizontal.altitudeDeg < 0.0) continue
-            val o = screen(b.horizontal.altitudeDeg, b.horizontal.azimuthDeg)
-            if (hypot(o.x - cx, o.y - cy) > radius) continue
-            drawBodySymbol(o, b.body, bodyRadiusPx(b.body), input.moonPhase)
-            bodyAnchors += b to o
-        }
-
-        // Selection ring.
-        val selected = when (val t = input.target) {
-            is AtlasTarget.BodyTarget -> input.bodies.firstOrNull {
-                it.body == t.body && bodyVisible(it.body, input.layers) && it.horizontal.altitudeDeg >= 0.0
-            }?.let { screen(it.horizontal.altitudeDeg, it.horizontal.azimuthDeg) }
-            is AtlasTarget.StarTarget -> input.starPoints.firstOrNull { it.star.id == t.id }
-                ?.let { screen(it.altitudeDeg, it.azimuthDeg) }
-            is AtlasTarget.DeepSkyTarget -> input.deepPoints.firstOrNull { it.deepSky.id == t.id }
-                ?.let { screen(it.altitudeDeg, it.azimuthDeg) }
-            null -> null
-        }
-        selected?.let { o ->
-            if (hypot(o.x - cx, o.y - cy) <= radius + 6.dp.toPx()) {
-                drawCircle(
-                    AtlasColors.Selection,
-                    (bodyAnchors.firstOrNull { it.second == o }?.let { bodyRadiusPx(it.first.body) } ?: 6.dp.toPx()) + 5.dp.toPx(),
-                    o,
-                    style = Stroke(1.6.dp.toPx())
-                )
+    }
+    if (input.layers.constellationLines) {
+        val stroke = Stroke(1.dp.toPx(), cap = StrokeCap.Round)
+        for (c in input.constellations) {
+            for (segment in c.lines) {
+                val path = Path()
+                var pen = false
+                for (pt in segment) {
+                    val hor = horizontalOf(pt.raDeg, pt.decDeg)
+                    val o = screenOrNull(hor.altitudeDeg, hor.azimuthDeg)
+                    if (o != null) {
+                        if (pen) path.lineTo(o.x, o.y) else {
+                            path.moveTo(o.x, o.y)
+                            pen = true
+                        }
+                    } else {
+                        pen = false
+                    }
+                }
+                drawPath(path, AtlasColors.ConstellationLine, style = stroke)
             }
         }
     }
 
-    // The dome's rim.
-    drawCircle(AtlasColors.HorizonLine, radius, Offset(cx, cy), style = Stroke(1.5.dp.toPx()))
+    // Ecliptic.
+    if (input.layers.ecliptic) {
+        val path = Path()
+        var pen = false
+        var lambda = 0.0
+        while (lambda <= 360.0) {
+            val eq = Astro.eclipticToEquatorial(lambda, 0.0, J2000_OBLIQUITY)
+            val hor = horizontalOf(eq.raDeg, eq.decDeg)
+            val o = screenOrNull(hor.altitudeDeg, hor.azimuthDeg)
+            if (o != null) {
+                if (pen) path.lineTo(o.x, o.y) else {
+                    path.moveTo(o.x, o.y)
+                    pen = true
+                }
+            } else {
+                pen = false
+            }
+            lambda += 2.0
+        }
+        drawPath(path, AtlasColors.Ecliptic, style = Stroke(1.2.dp.toPx()))
+    }
 
-    // Cardinal points just outside the rim.
-    if (input.layers.cardinals) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            textSize = 12.sp.toPx()
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            color = AtlasColors.GridLabel.toArgb()
-        }
-        val native = drawContext.canvas.nativeCanvas
-        for ((label, az) in listOf("N" to 0.0, "E" to 90.0, "S" to 180.0, "W" to 270.0)) {
-            val edge = screen(0.0, az)
-            val dx = (edge.x - cx) / radius
-            val dy = (edge.y - cy) / radius
-            val x = cx + dx * (radius + 15.dp.toPx())
-            val y = cy + dy * (radius + 15.dp.toPx())
-            native.drawText(label, x, y + paint.textSize * 0.36f, paint)
-        }
+    fun inView(o: Offset, margin: Float): Boolean =
+        o.x >= -margin && o.x <= w + margin && o.y >= -margin && o.y <= h + margin
+
+    // Deep-sky symbols: curated highlights, small and quiet.
+    val symbolStroke = Stroke(0.9.dp.toPx())
+    for (p in input.deepPoints) {
+        val o = screenOrNull(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (!inView(o, 20.dp.toPx())) continue
+        val size = if ((p.deepSky.majorArcmin ?: 0.0) >= 30.0) 6.dp.toPx() else 3.5.dp.toPx()
+        drawDeepSkySymbol(
+            center = o,
+            majorPx = size,
+            minorPx = size * 0.75f,
+            posAngleDeg = 0.0,
+            type = p.deepSky.type,
+            color = AtlasColors.deepSkyColor(p.deepSky.type).copy(alpha = 0.55f),
+            strokeWidth = symbolStroke.width
+        )
+    }
+
+    // Stars: small points, sized for a whole hemisphere on a phone.
+    for (p in input.starPoints) {
+        val o = screenOrNull(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (!inView(o, 10.dp.toPx())) continue
+        val color = AtlasColors.starColor(p.star.ci)
+        drawCircle(
+            color = if (p.star.mag > 4.0) color.copy(alpha = 0.85f) else color,
+            radius = horizonStarRadiusPx(p.star.mag),
+            center = o
+        )
+    }
+
+    // Sun, Moon and planets.
+    val bodyAnchors = ArrayList<Pair<BodyPosition, Offset>>()
+    for (b in input.bodies) {
+        if (!bodyVisible(b.body, input.layers)) continue
+        val o = screenOrNull(b.horizontal.altitudeDeg, b.horizontal.azimuthDeg) ?: continue
+        if (!inView(o, 30.dp.toPx())) continue
+        drawBodySymbol(o, b.body, bodyRadiusPx(b.body), input.moonPhase)
+        bodyAnchors += b to o
+    }
+
+    // Selection ring.
+    val selected = when (val t = input.target) {
+        is AtlasTarget.BodyTarget -> input.bodies.firstOrNull {
+            it.body == t.body && bodyVisible(it.body, input.layers)
+        }?.let { screenOrNull(it.horizontal.altitudeDeg, it.horizontal.azimuthDeg) }
+        is AtlasTarget.StarTarget -> input.starPoints.firstOrNull { it.star.id == t.id }
+            ?.let { screenOrNull(it.altitudeDeg, it.azimuthDeg) }
+        is AtlasTarget.DeepSkyTarget -> input.deepPoints.firstOrNull { it.deepSky.id == t.id }
+            ?.let { screenOrNull(it.altitudeDeg, it.azimuthDeg) }
+        null -> null
+    }
+    selected?.let { o ->
+        drawCircle(
+            AtlasColors.Selection,
+            (bodyAnchors.firstOrNull { it.second == o }?.let { bodyRadiusPx(it.first.body) } ?: 6.dp.toPx()) + 5.dp.toPx(),
+            o,
+            style = Stroke(1.6.dp.toPx())
+        )
     }
 
     // ---- Labels ----
@@ -456,9 +522,14 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         paint.alpha = alpha
     }
 
+    fun labelFits(o: Offset): Boolean =
+        o.x >= 16.dp.toPx() && o.x <= w - 16.dp.toPx() &&
+            o.y >= 26.dp.toPx() && o.y <= h - 16.dp.toPx()
+
     // Bodies first: their names are the important ones.
     configure(11f, AtlasColors.StarLabel, true)
     for ((body, o) in bodyAnchors) {
+        if (!labelFits(o)) continue
         val r = bodyRadiusPx(body.body)
         lanes.reserve(RectF(o.x - r - 2.dp.toPx(), o.y - r - 2.dp.toPx(), o.x + r + 2.dp.toPx(), o.y + r + 2.dp.toPx()))
         val label = body.body.label
@@ -468,15 +539,24 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         }
     }
 
-    // Constellation names: only the 22 major figures get a name on the small dome.
+    // Cardinal points just inside the horizon, so they turn with the view.
+    if (input.layers.cardinals) {
+        configure(11f, AtlasColors.GridLabel, true, alpha = 235)
+        for ((label, az) in listOf("N" to 0.0, "E" to 90.0, "S" to 180.0, "W" to 270.0)) {
+            val o = screenOrNull(2.0, az) ?: continue
+            if (!labelFits(o)) continue
+            lanes.tryPlace(native, paint, label, o.x, o.y)
+        }
+    }
+
+    // Constellation names: only the 22 major figures get a name on the dome.
     if (input.layers.constellationNames) {
         configure(10f, AtlasColors.ConstellationName, true, alpha = 225)
         for (c in input.constellations) {
             if (c.rank > 1) continue
             val hor = horizontalOf(c.labelRaDeg, c.labelDecDeg)
-            if (hor.altitudeDeg < 4.0) continue
-            val o = screen(hor.altitudeDeg, hor.azimuthDeg)
-            if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
+            val o = screenOrNull(hor.altitudeDeg, hor.azimuthDeg) ?: continue
+            if (!labelFits(o)) continue
             lanes.tryPlace(native, paint, c.name.uppercase(Locale.ENGLISH), o.x, o.y)
         }
     }
@@ -495,8 +575,8 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         )
         .take(6)
     for (p in deepCandidates) {
-        val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
+        val o = screenOrNull(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (!labelFits(o)) continue
         val label = CatalogText.deepSkyChartLabel(p.deepSky)
         if (label.isNotBlank()) {
             lanes.tryPlace(native, paint, label, o.x, o.y - 7.dp.toPx())
@@ -507,15 +587,14 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
     configure(9.5f, AtlasColors.StarLabel, false)
     val starCandidates = input.starPoints
         .filter { p ->
-            p.altitudeDeg > 0.0 &&
-                starLabelFor(p.star, input.layers) != null &&
+            starLabelFor(p.star, input.layers) != null &&
                 p.star.mag <= (if (input.layers.starNames && p.star.name.isNotBlank()) 2.7 else 2.2)
         }
         .sortedBy { it.star.mag }
         .take(14)
     for (p in starCandidates) {
-        val o = screen(p.altitudeDeg, p.azimuthDeg)
-        if (hypot(o.x - cx, o.y - cy) > radius * 0.90f) continue
+        val o = screenOrNull(p.altitudeDeg, p.azimuthDeg) ?: continue
+        if (!labelFits(o)) continue
         val label = starLabelFor(p.star, input.layers) ?: continue
         val r = horizonStarRadiusPx(p.star.mag)
         lanes.tryPlace(native, paint, label, o.x, o.y - r - 3.dp.toPx())

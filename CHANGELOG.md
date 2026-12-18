@@ -3,6 +3,16 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.2]
+### Note
+- The horizon dome is now a globe you can turn: drag anywhere on it and the sky moves with your finger, pinch to zoom in on a part of the sky, and look even below the horizon for objects that are under the ground right now.
+### Added
+- **Drag and pinch on the Horizon view.** The dome is no longer fixed on the zenith: sliding a finger turns the sky under it, and a pinch zooms around the pinch point. The horizon stays a circle across the chart, the side below it is washed darker and the cardinal points travel with it. A "Reset view" button appears beside the view switcher once the view has been moved, returning to the full dome looking straight up with north at the top.
+- **Below the horizon is browsable.** Stars, constellations, deep-sky highlights, the ecliptic, the Sun, Moon and planets are all drawn wherever the view points; dragging down past the horizon shows what is underneath, still tappable for its information.
+- The Horizon view's camera is a free orientation of the sky (not locked to north-up), so dragging across the zenith turns the dome naturally instead of stalling at the pole. Dragging and zooming use exact rotation anchored on the finger and pinch point.
+### Tests
+- Unit tests for the horizon camera: default orientation (zenith centre, north up, east left, circular horizon), projection round trip, anchored drag, focal zoom, clamping and frame orthonormality.
+
 ## [0.4.1]
 ### Note
 - The horizon dome was too loud: a whole catalogued sky crammed onto one small circle. It now shows a calmer, planisphere-like sky, and the Sky Area chart thins its stars and deep-sky objects at wide fields, letting them fill in as you zoom.

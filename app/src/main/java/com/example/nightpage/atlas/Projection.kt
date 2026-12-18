@@ -322,3 +322,240 @@ object SkyTransform {
         horizontalToEquatorial(horizontal, jd, latitudeDeg, longitudeDeg), jd
     )
 }
+
+/**
+ * The Horizon view's camera: an orientation of the sky sphere (the screen's
+ * right and up directions in horizontal coordinates: x toward north, y toward
+ * east, z toward the zenith) and its field of view. The default looks straight
+ * up with the whole dome in view, north at the top.
+ *
+ * Unlike the sky chart, the camera is not locked to "north up": it carries its
+ * own frame, so dragging across the zenith turns the dome like a globe instead
+ * of flipping or stalling at the pole.
+ */
+data class HorizonView(
+    val rightX: Double,
+    val rightY: Double,
+    val rightZ: Double,
+    val upX: Double,
+    val upY: Double,
+    val upZ: Double,
+    val fovDeg: Double
+) {
+    companion object {
+        const val DEFAULT_FOV = 190.0
+        const val MIN_FOV = 5.0
+        const val MAX_FOV = 240.0
+        fun default(): HorizonView = HorizonView(0.0, -1.0, 0.0, 1.0, 0.0, 0.0, DEFAULT_FOV)
+    }
+}
+
+/**
+ * Stereographic projection of the horizon sphere for any camera orientation.
+ * The same maths as the sky chart, so dragging moves the grabbed sky with the
+ * finger and pinching zooms around the pinch point; the field can reach past
+ * the horizon so the ground below it can be looked at too.
+ */
+object HorizonSkyProjection {
+    private fun rad(degrees: Double): Double = degrees * PI / 180.0
+    private fun deg(radians: Double): Double = radians * 180.0 / PI
+
+    private fun cross(a: DoubleArray, b: DoubleArray): DoubleArray = doubleArrayOf(
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+    )
+
+    private fun dot(a: DoubleArray, b: DoubleArray): Double =
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    private fun normalize(v: DoubleArray): DoubleArray {
+        val length = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).coerceAtLeast(1e-12)
+        return doubleArrayOf(v[0] / length, v[1] / length, v[2] / length)
+    }
+
+    private fun rightOf(view: HorizonView) = doubleArrayOf(view.rightX, view.rightY, view.rightZ)
+    private fun upOf(view: HorizonView) = doubleArrayOf(view.upX, view.upY, view.upZ)
+    private fun forwardOf(view: HorizonView) = cross(rightOf(view), upOf(view))
+
+    fun clamp(view: HorizonView): HorizonView {
+        val forward = normalize(forwardOf(view))
+        val right = normalize(cross(upOf(view), forward))
+        val up = cross(forward, right)
+        return HorizonView(
+            right[0], right[1], right[2],
+            up[0], up[1], up[2],
+            view.fovDeg.coerceIn(HorizonView.MIN_FOV, HorizonView.MAX_FOV)
+        )
+    }
+
+    /** Which way the camera is pointing, in horizontal coordinates. */
+    fun center(view: HorizonView): Horizontal {
+        val f = forwardOf(clamp(view))
+        return Horizontal(deg(asin(f[2].coerceIn(-1.0, 1.0))), ((deg(atan2(f[1], f[0])) % 360.0) + 360.0) % 360.0)
+    }
+
+    fun scale(fovDeg: Double, widthPx: Double, heightPx: Double): Double =
+        (minOf(widthPx, heightPx) / 2.0) /
+            (2.0 * tan(rad(fovDeg.coerceIn(HorizonView.MIN_FOV, HorizonView.MAX_FOV)) / 4.0))
+
+    fun project(
+        azDeg: Double,
+        altDeg: Double,
+        view: HorizonView,
+        widthPx: Double,
+        heightPx: Double
+    ): XY? {
+        val clamped = clamp(view)
+        val right = rightOf(clamped)
+        val up = upOf(clamped)
+        val forward = forwardOf(clamped)
+        val ra = rad(azDeg)
+        val dec = rad(altDeg)
+        val s = doubleArrayOf(cos(dec) * cos(ra), cos(dec) * sin(ra), sin(dec))
+        val z = dot(s, forward)
+        if (z <= -0.99999) return null
+        val k = 2.0 / (1.0 + z)
+        val planeX = k * dot(s, right)
+        val planeY = k * dot(s, up)
+        val scale = scale(clamped.fovDeg, widthPx, heightPx)
+        return XY(widthPx / 2.0 + planeX * scale, heightPx / 2.0 - planeY * scale)
+    }
+
+    private fun localFromPlane(planeX: Double, planeY: Double): DoubleArray {
+        val r2 = planeX * planeX + planeY * planeY
+        val denom = 4.0 + r2
+        return doubleArrayOf(4.0 * planeX / denom, 4.0 * planeY / denom, (4.0 - r2) / denom)
+    }
+
+    private fun planeFromLocal(v: DoubleArray): XY? {
+        if (v[2] <= -0.99999) return null
+        val k = 2.0 / (1.0 + v[2])
+        return XY(k * v[0], k * v[1])
+    }
+
+    private fun horizontalFromVector(v: DoubleArray): Horizontal {
+        val alt = deg(asin(v[2].coerceIn(-1.0, 1.0)))
+        val az = ((deg(atan2(v[1], v[0])) % 360.0) + 360.0) % 360.0
+        return Horizontal(alt, az)
+    }
+
+    /** The sky direction under a screen point. */
+    fun unproject(x: Double, y: Double, view: HorizonView, widthPx: Double, heightPx: Double): Horizontal {
+        val clamped = clamp(view)
+        val scale = scale(clamped.fovDeg, widthPx, heightPx)
+        val planeX = (x - widthPx / 2.0) / scale
+        val planeY = -(y - heightPx / 2.0) / scale
+        val local = localFromPlane(planeX, planeY)
+        val right = rightOf(clamped)
+        val up = upOf(clamped)
+        val forward = forwardOf(clamped)
+        val world = doubleArrayOf(
+            local[0] * right[0] + local[1] * up[0] + local[2] * forward[0],
+            local[0] * right[1] + local[1] * up[1] + local[2] * forward[1],
+            local[0] * right[2] + local[1] * up[2] + local[2] * forward[2]
+        )
+        return horizontalFromVector(world)
+    }
+
+    /**
+     * Rotates the camera by the minimal rotation that moves the direction at
+     * plane coordinates (fromX, fromY) to (toX, toY). This is exact for any
+     * anchor, which is what makes dragging and focal zooming feel glued to
+     * the finger.
+     */
+    private fun rotateFrame(
+        view: HorizonView,
+        fromX: Double,
+        fromY: Double,
+        toX: Double,
+        toY: Double
+    ): HorizonView {
+        val from = localFromPlane(fromX, fromY)
+        val to = localFromPlane(toX, toY)
+        val axis = cross(from, to)
+        val sinTheta = sqrt(dot(axis, axis))
+        val cosTheta = dot(from, to)
+        val m = Array(3) { DoubleArray(3) }
+        if (sinTheta < 1e-12) {
+            if (cosTheta > 0.0) return view
+            // Half turn around any axis perpendicular to `from`.
+            val helper = if (abs(from[0]) < 0.9) doubleArrayOf(1.0, 0.0, 0.0) else doubleArrayOf(0.0, 1.0, 0.0)
+            val a = normalize(cross(from, helper))
+            for (i in 0..2) for (j in 0..2) {
+                m[i][j] = 2.0 * a[i] * a[j] - (if (i == j) 1.0 else 0.0)
+            }
+        } else {
+            val k = doubleArrayOf(axis[0] / sinTheta, axis[1] / sinTheta, axis[2] / sinTheta)
+            val kx = doubleArrayOf(0.0, -k[2], k[1])
+            val ky = doubleArrayOf(k[2], 0.0, -k[0])
+            val kz = doubleArrayOf(-k[1], k[0], 0.0)
+            val km = arrayOf(kx, ky, kz)
+            for (i in 0..2) for (j in 0..2) {
+                val k2 = kx[i] * km[0][j] + ky[i] * km[1][j] + kz[i] * km[2][j]
+                m[i][j] = (if (i == j) 1.0 else 0.0) + sinTheta * km[i][j] + (1.0 - cosTheta) * k2
+            }
+        }
+        val right = rightOf(view)
+        val up = upOf(view)
+        val forward = forwardOf(view)
+        fun row(r: Int): DoubleArray = doubleArrayOf(
+            m[r][0] * right[0] + m[r][1] * up[0] + m[r][2] * forward[0],
+            m[r][0] * right[1] + m[r][1] * up[1] + m[r][2] * forward[1],
+            m[r][0] * right[2] + m[r][1] * up[2] + m[r][2] * forward[2]
+        )
+        val newRight = normalize(row(0))
+        val newUp = normalize(row(1))
+        return HorizonView(
+            newRight[0], newRight[1], newRight[2],
+            newUp[0], newUp[1], newUp[2],
+            view.fovDeg
+        )
+    }
+
+    /** Drags the sky by (dx, dy) pixels around the finger at (anchorX, anchorY). */
+    fun pan(
+        view: HorizonView,
+        dxPx: Double,
+        dyPx: Double,
+        widthPx: Double,
+        heightPx: Double,
+        anchorX: Double = widthPx / 2.0,
+        anchorY: Double = heightPx / 2.0
+    ): HorizonView {
+        val clamped = clamp(view)
+        val scale = scale(clamped.fovDeg, widthPx, heightPx)
+        val fromX = (anchorX - widthPx / 2.0) / scale
+        val fromY = -(anchorY - heightPx / 2.0) / scale
+        val toX = (anchorX + dxPx - widthPx / 2.0) / scale
+        val toY = -(anchorY + dyPx - heightPx / 2.0) / scale
+        return rotateFrame(clamped, fromX, fromY, toX, toY)
+    }
+
+    /** Zooms by [factor] (>1 zooms in), keeping the sky under the focus fixed. */
+    fun zoom(
+        view: HorizonView,
+        factor: Double,
+        focusX: Double,
+        focusY: Double,
+        widthPx: Double,
+        heightPx: Double
+    ): HorizonView {
+        val clamped = clamp(view)
+        val newFov = (clamped.fovDeg / factor).coerceIn(HorizonView.MIN_FOV, HorizonView.MAX_FOV)
+        val oldScale = scale(clamped.fovDeg, widthPx, heightPx)
+        val newScale = scale(newFov, widthPx, heightPx)
+        val p0x = (focusX - widthPx / 2.0) / oldScale
+        val p0y = -(focusY - heightPx / 2.0) / oldScale
+        // The same sky under the same screen pixel has plane coordinates
+        // scaled by oldScale/newScale after the zoom.
+        val p1x = p0x * oldScale / newScale
+        val p1y = p0y * oldScale / newScale
+        val rotated = rotateFrame(clamped, p0x, p0y, p1x, p1y)
+        return HorizonView(
+            rotated.rightX, rotated.rightY, rotated.rightZ,
+            rotated.upX, rotated.upY, rotated.upZ,
+            newFov
+        )
+    }
+}

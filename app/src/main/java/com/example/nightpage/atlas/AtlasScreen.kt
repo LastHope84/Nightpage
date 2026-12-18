@@ -52,6 +52,7 @@ import com.example.nightpage.atlas.ChartProjection
 import com.example.nightpage.atlas.ChartView
 import com.example.nightpage.atlas.FindSheet
 import com.example.nightpage.atlas.HorizonChart
+import com.example.nightpage.atlas.HorizonView
 import com.example.nightpage.atlas.InfoSheet
 import com.example.nightpage.atlas.LayersSheet
 import com.example.nightpage.atlas.PlaceSheet
@@ -106,6 +107,7 @@ fun AtlasScreen() {
     var mode by remember { mutableStateOf(AtlasViewMode.HORIZON) }
     var layers by remember { mutableStateOf(AtlasLayersStore.load(context)) }
     var view by remember { mutableStateOf(ChartView(raDeg = 0.0, decDeg = 30.0, fovDeg = 90.0)) }
+    var horizonView by remember { mutableStateOf(HorizonView.default()) }
     var skyViewTouched by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<AtlasTarget?>(null) }
 
@@ -404,6 +406,17 @@ fun AtlasScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (mode == AtlasViewMode.HORIZON && horizonView != HorizonView.default()) {
+                    Text(
+                        "Reset view",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { horizonView = HorizonView.default() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
             }
             Spacer(Modifier.height(6.dp))
 
@@ -420,7 +433,9 @@ fun AtlasScreen() {
                         layers = layers,
                         moonPhase = moonPhase,
                         target = selected,
-                        onSelect = { selected = it }
+                        onSelect = { selected = it },
+                        view = horizonView,
+                        onViewChange = { horizonView = it }
                     )
                     AtlasViewMode.SKY_AREA -> SkyAreaChart(
                         view = view,

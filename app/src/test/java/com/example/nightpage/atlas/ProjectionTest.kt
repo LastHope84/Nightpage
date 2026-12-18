@@ -168,3 +168,101 @@ class ProjectionTest {
         assertEquals(eq.decDeg, date.decDeg, 0.01)
     }
 }
+
+class HorizonSkyProjectionTest {
+    private val w = 1000.0
+    private val h = 1800.0
+
+    @Test
+    fun defaultViewLooksAtTheZenithWithNorthUpAndEastLeft() {
+        val view = HorizonView.default()
+        assertEquals(90.0, HorizonSkyProjection.center(view).altitudeDeg, 1e-9)
+        val zenith = HorizonSkyProjection.project(0.0, 90.0, view, w, h)!!
+        assertEquals(w / 2.0, zenith.x, 1e-6)
+        assertEquals(h / 2.0, zenith.y, 1e-6)
+
+        val north = HorizonSkyProjection.project(0.0, 0.0, view, w, h)!!
+        assertEquals(w / 2.0, north.x, 0.05)
+        assertEquals(true, north.y < h / 2.0 - 300.0)
+        val east = HorizonSkyProjection.project(90.0, 0.0, view, w, h)!!
+        assertEquals(true, east.x < w / 2.0 - 300.0)
+        assertEquals(h / 2.0, east.y, 0.05)
+
+        // Every horizon point is the same distance from the centre: a circle.
+        val expectedRadius = 2.0 * HorizonSkyProjection.scale(HorizonView.DEFAULT_FOV, w, h)
+        for (az in listOf(0.0, 45.0, 90.0, 180.0, 270.0)) {
+            val p = HorizonSkyProjection.project(az, 0.0, view, w, h)!!
+            val r = kotlin.math.hypot(p.x - w / 2.0, p.y - h / 2.0)
+            assertEquals(expectedRadius, r, 0.05)
+        }
+    }
+
+    @Test
+    fun projectAndUnprojectRoundTripOnTheHorizonSphere() {
+        val view = HorizonSkyProjection.pan(
+            HorizonView.default(), 120.0, -80.0, w, h, anchorX = 400.0, anchorY = 1200.0
+        )
+        val az = 137.0
+        val alt = -22.0
+        val p = HorizonSkyProjection.project(az, alt, view, w, h)!!
+        val back = HorizonSkyProjection.unproject(p.x, p.y, view, w, h)
+        assertEquals(az, back.azimuthDeg, 1e-4)
+        assertEquals(alt, back.altitudeDeg, 1e-4)
+    }
+
+    @Test
+    fun panKeepsTheGrabbedSkyUnderTheFinger() {
+        val view = HorizonView.default()
+        val anchorX = 300.0
+        val anchorY = 1100.0
+        val grabbed = HorizonSkyProjection.unproject(anchorX, anchorY, view, w, h)
+        val panned = HorizonSkyProjection.pan(view, 60.0, 40.0, w, h, anchorX, anchorY)
+        val after = HorizonSkyProjection.project(
+            grabbed.azimuthDeg, grabbed.altitudeDeg, panned, w, h
+        )!!
+        assertEquals(anchorX + 60.0, after.x, 0.01)
+        assertEquals(anchorY + 40.0, after.y, 0.01)
+        // A large drag from a corner works too: the anchored rotation is exact.
+        val corner = HorizonSkyProjection.unproject(100.0, 1600.0, view, w, h)
+        val big = HorizonSkyProjection.pan(view, -180.0, 90.0, w, h, 100.0, 1600.0)
+        val bigAfter = HorizonSkyProjection.project(
+            corner.azimuthDeg, corner.altitudeDeg, big, w, h
+        )!!
+        assertEquals(100.0 - 180.0, bigAfter.x, 0.01)
+        assertEquals(1600.0 + 90.0, bigAfter.y, 0.01)
+    }
+
+    @Test
+    fun zoomKeepsTheSkyUnderTheFocusFixed() {
+        val view = HorizonView.default()
+        val focusX = 750.0
+        val focusY = 450.0
+        val before = HorizonSkyProjection.unproject(focusX, focusY, view, w, h)
+        val zoomed = HorizonSkyProjection.zoom(view, 2.0, focusX, focusY, w, h)
+        assertEquals(HorizonView.DEFAULT_FOV / 2.0, zoomed.fovDeg, 1e-9)
+        val after = HorizonSkyProjection.project(
+            before.azimuthDeg, before.altitudeDeg, zoomed, w, h
+        )!!
+        assertEquals(focusX, after.x, 0.01)
+        assertEquals(focusY, after.y, 0.01)
+    }
+
+    @Test
+    fun zoomIsClampedAndTheFrameStaysOrthonormal() {
+        val view = HorizonView.default()
+        val deep = HorizonSkyProjection.zoom(view, 10_000.0, w / 2, h / 2, w, h)
+        assertEquals(HorizonView.MIN_FOV, deep.fovDeg, 1e-9)
+        val wide = HorizonSkyProjection.zoom(deep, 1e-6, w / 2, h / 2, w, h)
+        assertEquals(HorizonView.MAX_FOV, wide.fovDeg, 1e-9)
+
+        val panned = HorizonSkyProjection.pan(view, 250.0, -170.0, w, h, 200.0, 300.0)
+        val right = doubleArrayOf(panned.rightX, panned.rightY, panned.rightZ)
+        val up = doubleArrayOf(panned.upX, panned.upY, panned.upZ)
+        val rightLen = kotlin.math.sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2])
+        val upLen = kotlin.math.sqrt(up[0] * up[0] + up[1] * up[1] + up[2] * up[2])
+        val dot = right[0] * up[0] + right[1] * up[1] + right[2] * up[2]
+        assertEquals(1.0, rightLen, 1e-9)
+        assertEquals(1.0, upLen, 1e-9)
+        assertEquals(0.0, dot, 1e-9)
+    }
+}
