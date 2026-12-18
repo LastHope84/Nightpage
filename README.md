@@ -1,0 +1,42 @@
+# Nightpage
+
+A sky atlas and almanac for Android, in the spirit of the 1990s planetarium
+programs: a sky you can browse, layers you can switch on and off, and an
+information panel for anything you tap. Around that core, small optional modules
+bring tonight's highlights, the ISS, the aurora, launches, near-Earth objects
+and a daily picture.
+
+Companion to **LivreCat**, not an extension of it: separate repository, separate
+package and separate signing key, so the reader stays untouched.
+
+The plan — the atlas, the catalogues, the module contract and the phases — is in
+[PLAN.md](PLAN.md). The launcher icon drafts are in [`art/`](art/).
+
+## Status
+
+**Phase 0 — scaffolding.** The project builds and installs; the app shows a
+hello screen. The maths, the atlas and the modules come in the phases described
+in the plan.
+
+## Building
+
+The build is the same shape as LivreCat's, and runs in GitHub Actions on every
+push and tag:
+
+```sh
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
+```
+
+`app/build.gradle.kts` reads the version from `version.properties`. A release
+is prepared by changing that file; the CI workflow tags it, signs it with the
+project keystore (kept in repository secrets, never in the source) and
+publishes the APK. Experimental builds use a different applicationId and are
+published as pre-releases:
+
+- GitHub releases: <https://github.com/LastHope84/Nightpage/releases>
+- Mirror: <https://rhealyn.clodhost.com/downloads/Nightpage-latest.apk>
+
+## Licence
+
+GNU General Public License, version 3 or later — see [LICENSE](LICENSE).
