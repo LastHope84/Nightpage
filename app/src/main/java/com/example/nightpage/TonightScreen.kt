@@ -28,9 +28,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -109,12 +113,23 @@ fun TonightScreen() {
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var showCoordinates by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
             tick++
         }
+    }
+
+    LaunchedEffect(Unit) {
+        // Once a day, and never on the critical path of the first screen.
+        if (!UpdatePrefs.isEnabled(context)) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        if (now - UpdatePrefs.lastCheck(context) < 24L * 60L * 60L * 1000L) return@LaunchedEffect
+        delay(2500)
+        UpdateChecker.check(context)
+        UpdatePrefs.saveLastCheck(context, System.currentTimeMillis())
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -169,12 +184,18 @@ fun TonightScreen() {
                 .padding(horizontal = 18.dp)
                 .padding(top = 18.dp, bottom = 28.dp)
         ) {
-            Text(
-                "Tonight",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = NightPageInk
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Tonight",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NightPageInk,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = { showSettings = true }) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = NightPageInk)
+                }
+            }
             val snap = snapshot
             if (snap == null) {
                 Box(
@@ -258,6 +279,10 @@ fun TonightScreen() {
                 )
             }
         }
+    }
+
+    if (showSettings) {
+        SettingsSheet(onDismiss = { showSettings = false })
     }
 
     if (showCoordinates) {

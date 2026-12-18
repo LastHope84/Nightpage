@@ -3,7 +3,11 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
-## [0.2.2]
+## [0.3.0]
+### Note
+- An updater joins the Tonight screen, and the chosen place shows its coordinates. Built together; 0.2.2 was prepared but not released.
+### Added
+- **The updater.** The gear beside "Tonight" opens Settings: a "Check for updates" switch (on by default), a manual "Check now", and the result. Once a day the app reads the small update.json committed to the repository (github's raw host, awake around the clock) and, when a newer build exists, offers a button that names the download host. Nothing about the device, the place or the sky is sent — only that one file is fetched. The download opens in the browser; the APK installs over the current build.
 ### Fixed
 - **A chosen place shows its coordinates.** "My location" and typed places now carry their degrees on the selected chip itself — "My location · 41.90° N, 12.50° E" — and in the footer, so it is always visible where the sky is computed from. Cities keep their names alone.
 
