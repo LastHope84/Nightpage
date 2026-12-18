@@ -14,9 +14,10 @@ The plan — the atlas, the catalogues, the module contract and the phases — i
 
 ## Status
 
-**Phase 0 — scaffolding.** The project builds and installs; the app shows a
-hello screen. The maths, the atlas and the modules come in the phases described
-in the plan.
+**Phase 1 — the astronomy core.** The app computes the Sun, Moon and planets
+on the device and shows a Tonight screen: a horizon sky dome, a drawn Moon
+phase, rise/set and twilight times, and the planets above the horizon. The
+atlas and the modules come in the phases described in the plan.
 
 ## Building
 
