@@ -81,6 +81,21 @@ private data class HorizonInputs(
     val onViewChange: (HorizonView) -> Unit
 )
 
+private data class SkyAreaInputs(
+    val view: ChartView,
+    val stars: List<Star>,
+    val deepSky: List<DeepSky>,
+    val bodies: List<BodyPosition>,
+    val constellations: List<Constellation>,
+    val layers: AtlasLayers,
+    val moonPhase: MoonPhase,
+    val target: AtlasTarget?,
+    val onSelect: (AtlasTarget) -> Unit,
+    val onViewChange: (ChartView) -> Unit,
+    val observer: Observer,
+    val jd: Double
+)
+
 // ---- Horizon view ----
 
 @Composable
