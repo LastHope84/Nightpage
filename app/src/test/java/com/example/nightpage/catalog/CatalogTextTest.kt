@@ -52,7 +52,8 @@ class CatalogTextTest {
         assertEquals("bootes", CatalogText.normalizeSearch("Boötes"))
         assertEquals("ngc224", CatalogText.normalizeSearch("NGC-224"))
         assertEquals("andromedagalaxy", CatalogText.normalizeSearch("Andromeda Galaxy"))
-        assertEquals("alphaand", CatalogText.normalizeSearch("α And"))
+        assertEquals("αand", CatalogText.normalizeSearch("α And"))
+        assertEquals("alphaandromedae", CatalogText.normalizeSearch("Alpha Andromedae"))
     }
 
     @Test

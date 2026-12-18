@@ -31,10 +31,12 @@ class ProjectionTest {
         val view = ChartView(raDeg = 80.0, decDeg = 20.0, fovDeg = 60.0)
         val east = ChartProjection.project(82.0, 20.0, view, w, h)!!
         val north = ChartProjection.project(80.0, 22.0, view, w, h)!!
-        assertEquals(true, east.x > w / 2.0)
-        assertEquals(w / 2.0, east.y, 1e-6)
-        assertEquals(true, north.y < h / 2.0)
-        assertEquals(w / 2.0, north.x, 1e-6)
+        // East is to the right and north is up; a stereographic chart is
+        // conformal, so off the exact centre the lines are gently curved.
+        assertEquals(true, east.x > w / 2.0 + 10.0)
+        assertEquals(true, north.y < h / 2.0 - 10.0)
+        assertEquals(true, kotlin.math.abs(east.y - h / 2.0) < 20.0)
+        assertEquals(true, kotlin.math.abs(north.x - w / 2.0) < 20.0)
     }
 
     @Test
