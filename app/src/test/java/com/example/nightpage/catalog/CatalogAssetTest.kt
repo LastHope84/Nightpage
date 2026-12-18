@@ -27,6 +27,15 @@ class CatalogAssetTest {
     }
 
     @Test
+    fun milkyWayGlowMapIsPresent() {
+        val json = asset("milkyway.json")
+        assertTrue("milkyway.json missing at ${json.absolutePath}", json.exists())
+        val text = json.readText()
+        assertTrue(text.contains("\"cols\":72"))
+        assertTrue(text.length > 3000)
+    }
+
+    @Test
     fun constellationFiguresArePresent() {
         val json = asset("constellations.json")
         assertTrue("constellations.json missing at ${json.absolutePath}", json.exists())

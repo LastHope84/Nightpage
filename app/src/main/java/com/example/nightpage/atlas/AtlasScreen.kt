@@ -55,6 +55,8 @@ import com.example.nightpage.atlas.HorizonChart
 import com.example.nightpage.atlas.HorizonView
 import com.example.nightpage.atlas.InfoSheet
 import com.example.nightpage.atlas.LayersSheet
+import com.example.nightpage.atlas.MilkyWayMap
+import com.example.nightpage.atlas.MilkyWayStore
 import com.example.nightpage.atlas.PlaceSheet
 import com.example.nightpage.atlas.ResolvedTarget
 import com.example.nightpage.atlas.SkyAreaChart
@@ -155,6 +157,9 @@ fun AtlasScreen() {
 
     val constellations by produceState<List<Constellation>?>(initialValue = null) {
         value = CatalogRepository.constellations(context)
+    }
+    val milkyWay by produceState<MilkyWayMap>(initialValue = MilkyWayMap.EMPTY) {
+        value = MilkyWayStore.load(context)
     }
     val constellationMap = remember(constellations) {
         constellations?.associateBy { it.abbr } ?: emptyMap()
@@ -435,7 +440,8 @@ fun AtlasScreen() {
                         target = selected,
                         onSelect = { selected = it },
                         view = horizonView,
-                        onViewChange = { horizonView = it }
+                        onViewChange = { horizonView = it },
+                        milkyWay = milkyWay
                     )
                     AtlasViewMode.SKY_AREA -> SkyAreaChart(
                         view = view,
@@ -452,7 +458,8 @@ fun AtlasScreen() {
                         target = selected,
                         onSelect = { selected = it },
                         observer = observer,
-                        jd = jd
+                        jd = jd,
+                        milkyWay = milkyWay
                     )
                 }
             }

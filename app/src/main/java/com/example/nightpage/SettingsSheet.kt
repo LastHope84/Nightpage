@@ -274,7 +274,8 @@ fun SettingsSheet(onDismiss: () -> Unit) {
             Text(
                 "Stars: HYG Database v3.6.1 (CC BY-SA 4.0). Deep-sky objects: OpenNGC (CC BY-SA 4.0). " +
                     "Constellation figures and boundaries: d3-celestial (BSD-3-Clause), after Stellarium. " +
-                    "Sun, Moon and planets are computed on the device.",
+                    "Milky Way glow: NASA/Goddard Space Flight Center Scientific Visualization Studio, " +
+                    "Deep Star Maps 2020 (public domain). Sun, Moon and planets are computed on the device.",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )

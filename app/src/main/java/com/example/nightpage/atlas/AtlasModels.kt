@@ -56,6 +56,8 @@ object AtlasColors {
     val DeepSkyOther = Color(0xFFB9C4D8)
     val Ecliptic = Color(0xFFC9A06A).copy(alpha = 0.5f)
     val Selection = Color(0xFFF6F0E2)
+    val MilkyWayCool = Color(0xFF9FB4DE)
+    val MilkyWayWarm = Color(0xFFD8C7A8)
     val Sun = Color(0xFFFFD37A)
     val MoonLit = Color(0xFFF6F0E2)
     val MoonDark = Color(0xFF283349)
@@ -134,6 +136,19 @@ fun deepSkyVisible(
 
 fun bodyVisible(body: SolarBody, layers: AtlasLayers): Boolean =
     if (body == SolarBody.MOON) layers.moon else layers.planets
+
+/**
+ * How strong a soft "sky glow" a deep-sky object gets: only the brighter,
+ * larger objects, strongest for the brightest, so the sky gains a few faint
+ * smudges without every faint galaxy turning into a blob.
+ */
+fun deepSkyGlowAlpha(deepSky: DeepSky): Float? {
+    val mag = CatalogText.deepSkyBestMagnitude(deepSky) ?: return null
+    val size = deepSky.majorArcmin ?: return null
+    if (size < 1.5 || mag > 9.5) return null
+    val brightness = ((9.5 - mag) / 7.5).coerceIn(0.0, 1.0).toFloat()
+    return 0.10f + 0.22f * brightness
+}
 
 /** Horizontal coordinates said simply, e.g. "41° S" or "12° NE". */
 fun horizontalDirection(azimuthDeg: Double): String {

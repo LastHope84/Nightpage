@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,7 +79,8 @@ private data class HorizonInputs(
     val target: AtlasTarget?,
     val onSelect: (AtlasTarget) -> Unit,
     val view: HorizonView,
-    val onViewChange: (HorizonView) -> Unit
+    val onViewChange: (HorizonView) -> Unit,
+    val milkyWay: MilkyWayMap
 )
 
 private data class SkyAreaInputs(
@@ -93,7 +95,8 @@ private data class SkyAreaInputs(
     val onSelect: (AtlasTarget) -> Unit,
     val onViewChange: (ChartView) -> Unit,
     val observer: Observer,
-    val jd: Double
+    val jd: Double,
+    val milkyWay: MilkyWayMap
 )
 
 // ---- Horizon view ----
@@ -111,7 +114,8 @@ fun HorizonChart(
     target: AtlasTarget?,
     onSelect: (AtlasTarget) -> Unit,
     view: HorizonView,
-    onViewChange: (HorizonView) -> Unit
+    onViewChange: (HorizonView) -> Unit,
+    milkyWay: MilkyWayMap
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { 28.dp.toPx() }
@@ -152,7 +156,7 @@ fun HorizonChart(
     val latest: State<HorizonInputs> = rememberUpdatedState(
         HorizonInputs(
             observer, jd, bodies, starPoints, deepPoints, constellations, layers,
-            moonPhase, target, onSelect, view, onViewChange
+            moonPhase, target, onSelect, view, onViewChange, milkyWay
         )
     )
 
@@ -293,6 +297,19 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         )
     }
     drawRect(brush = skyBrush)
+
+    // The Milky Way glow, drawn under everything else so stars and lines stay
+    // crisp on top of it.
+    if (input.layers.milkyWay && input.milkyWay.cols > 0) {
+        val lat = input.observer.latitudeDeg
+        val lon = input.observer.longitudeDeg
+        val jd = input.jd
+        drawMilkyWayMesh(w, h, input.milkyWay, 0.42f) { x, y ->
+            val horizontal = HorizonSkyProjection.unproject(x, y, view, wd, hd)
+            val ofDate = SkyTransform.horizontalToEquatorial(horizontal, jd, lat, lon)
+            Precession.toJ2000(ofDate, jd)
+        }
+    }
 
     // The horizon: a great circle, which a stereographic projection maps to a
     // circle in the chart. Its plane normal is the zenith in camera
@@ -471,6 +488,18 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
     for (p in input.deepPoints) {
         val o = screenOrNull(p.altitudeDeg, p.azimuthDeg) ?: continue
         if (!inView(o, 20.dp.toPx())) continue
+        if (input.layers.deepSkyGlow) {
+            val glowAlpha = deepSkyGlowAlpha(p.deepSky)
+            if (glowAlpha != null) {
+                val major = (p.deepSky.majorArcmin ?: 2.0).coerceAtLeast(2.0)
+                val minor = (p.deepSky.minorArcmin ?: major).coerceAtLeast(major * 0.35)
+                val rx = (Math.toRadians(major / 60.0) * scale * 0.55).toFloat()
+                    .coerceIn(3.dp.toPx(), 40.dp.toPx())
+                val ry = (Math.toRadians(minor / 60.0) * scale * 0.55).toFloat()
+                    .coerceIn(2.dp.toPx(), rx)
+                drawDeepSkyGlow(o, rx, ry, AtlasColors.deepSkyColor(p.deepSky.type), glowAlpha)
+            }
+        }
         val size = if ((p.deepSky.majorArcmin ?: 0.0) >= 30.0) 6.dp.toPx() else 3.5.dp.toPx()
         drawDeepSkySymbol(
             center = o,
@@ -631,7 +660,8 @@ fun SkyAreaChart(
     target: AtlasTarget?,
     onSelect: (AtlasTarget) -> Unit,
     observer: Observer,
-    jd: Double
+    jd: Double,
+    milkyWay: MilkyWayMap
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { 28.dp.toPx() }
@@ -639,7 +669,7 @@ fun SkyAreaChart(
     val latest: State<SkyAreaInputs> = rememberUpdatedState(
         SkyAreaInputs(
             view, stars, deepSky, bodies, constellations, layers, moonPhase,
-            target, onSelect, onViewChange, observer, jd
+            target, onSelect, onViewChange, observer, jd, milkyWay
         )
     )
 
@@ -747,6 +777,12 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     val hd = h.toDouble()
     val starLimit = effectiveStarMagLimit(input.layers.starMagLimit, fov.toDouble())
     val deepLimit = effectiveDeepSkyMagLimit(input.layers.deepSkyMagLimit, fov.toDouble())
+
+    if (input.layers.milkyWay && input.milkyWay.cols > 0) {
+        drawMilkyWayMesh(w, h, input.milkyWay, 0.42f) { x, y ->
+            ChartProjection.unproject(x, y, view, wd, hd)
+        }
+    }
 
     fun project(ra: Double, dec: Double): Offset? {
         val p = ChartProjection.project(ra, dec, view, wd, hd) ?: return null
@@ -952,6 +988,14 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
         val minorArcmin = d.minorArcmin ?: majorArcmin
         val majorPx = (majorArcmin / 60.0 * pxPerDeg).toFloat().coerceIn(minSymbol, maxSymbol)
         val minorPx = (minorArcmin / 60.0 * pxPerDeg).toFloat().coerceIn(minSymbol * 0.45f, majorPx)
+        if (input.layers.deepSkyGlow) {
+            val glowAlpha = deepSkyGlowAlpha(d)
+            if (glowAlpha != null) {
+                val rx = (majorPx * 0.6f).coerceIn(4.dp.toPx(), max(w, h) * 0.4f)
+                val ry = (minorPx * 0.6f).coerceIn(3.dp.toPx(), rx)
+                drawDeepSkyGlow(o, rx, ry, AtlasColors.deepSkyColor(d.type), glowAlpha)
+            }
+        }
         drawDeepSkySymbol(
             center = o,
             majorPx = majorPx,
@@ -1237,4 +1281,103 @@ private fun starLabelMagThreshold(fov: Double): Double = when {
     fov > 15.0 -> 5.8
     fov > 6.0 -> 7.2
     else -> 10.5
+}
+
+
+// ---- Soft sky sprites ----
+
+private object SkySprites {
+    val softBlob: android.graphics.Bitmap by lazy {
+        val size = 64
+        val pixels = IntArray(size * size)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val dx = (x + 0.5f) / size * 2f - 1f
+                val dy = (y + 0.5f) / size * 2f - 1f
+                val r = kotlin.math.sqrt(dx * dx + dy * dy)
+                val alpha = if (r >= 1f) 0f else (1f - r) * (1f - r)
+                pixels[y * size + x] = android.graphics.Color.argb(
+                    (alpha * 255f).toInt(), 255, 255, 255
+                )
+            }
+        }
+        android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+}
+
+/** A faint soft-edged tinted oval: the "smudge" of a bright nebula or galaxy. */
+private fun DrawScope.drawDeepSkyGlow(center: Offset, rx: Float, ry: Float, color: Color, alpha: Float) {
+    if (rx <= 0.5f || ry <= 0.5f || alpha <= 0.005f) return
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
+        colorFilter = android.graphics.PorterDuffColorFilter(
+            color.toArgb(),
+            android.graphics.PorterDuff.Mode.SRC_IN
+        )
+    }
+    val dst = RectF(center.x - rx, center.y - ry, center.x + rx, center.y + ry)
+    drawContext.canvas.nativeCanvas.drawBitmap(SkySprites.softBlob, null, dst, paint)
+}
+
+/**
+ * Draws the Milky Way glow as a coarse screen mesh: every mesh vertex is
+ * mapped to a sky direction, looked up in the baked brightness grid and
+ * given a tinted colour with alpha; Android interpolates the colours across
+ * the triangles, which gives a smooth diffuse band in either projection.
+ */
+private fun DrawScope.drawMilkyWayMesh(
+    w: Float,
+    h: Float,
+    map: MilkyWayMap,
+    maxAlpha: Float,
+    sampler: (Double, Double) -> Equatorial
+) {
+    if (map.cols <= 0 || map.rows <= 0 || w <= 0f || h <= 0f) return
+    val cellPx = 28.dp.toPx().coerceAtLeast(8f)
+    val cols = ceil(w / cellPx).toInt().coerceIn(1, 40)
+    val rows = ceil(h / cellPx).toInt().coerceIn(1, 60)
+    val vx = cols + 1
+    val vy = rows + 1
+    val positions = FloatArray(vx * vy * 2)
+    val colors = IntArray(vx * vy)
+    for (j in 0 until vy) {
+        val y = h * j / rows
+        for (i in 0 until vx) {
+            val x = w * i / cols
+            val index = j * vx + i
+            positions[index * 2] = x
+            positions[index * 2 + 1] = y
+            val eq = sampler(x.toDouble(), y.toDouble())
+            val lum = map.luminance(eq.raDeg, eq.decDeg)
+            val alpha = (Math.pow(lum.toDouble(), 0.85) * maxAlpha).toFloat().coerceIn(0f, 1f)
+            val color = lerp(AtlasColors.MilkyWayCool, AtlasColors.MilkyWayWarm, lum)
+            colors[index] = color.copy(alpha = alpha).toArgb()
+        }
+    }
+    val indices = ShortArray(cols * rows * 6)
+    var k = 0
+    for (j in 0 until rows) {
+        for (i in 0 until cols) {
+            val a = (j * vx + i).toShort()
+            val b = (a + 1).toShort()
+            val c = ((j + 1) * vx + i).toShort()
+            val d = (c + 1).toShort()
+            indices[k++] = a
+            indices[k++] = c
+            indices[k++] = b
+            indices[k++] = b
+            indices[k++] = c
+            indices[k++] = d
+        }
+    }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    drawContext.canvas.nativeCanvas.drawVertices(
+        android.graphics.Canvas.VertexMode.TRIANGLES,
+        vx * vy,
+        positions, 0,
+        null, 0,
+        colors, 0,
+        indices, 0, indices.size,
+        paint
+    )
 }

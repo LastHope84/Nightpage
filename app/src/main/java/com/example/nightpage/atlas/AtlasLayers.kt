@@ -5,6 +5,8 @@ import com.example.nightpage.catalog.DeepSkyGroup
 
 /** Everything the atlas can switch on or off, remembered between launches. */
 data class AtlasLayers(
+    val milkyWay: Boolean = true,
+    val deepSkyGlow: Boolean = true,
     val constellationLines: Boolean = true,
     val constellationNames: Boolean = true,
     val constellationBounds: Boolean = false,
@@ -59,6 +61,8 @@ fun effectiveDeepSkyMagLimit(configured: Float, fovDeg: Double): Double = when {
 
 object AtlasLayersStore {
     private const val PREFS = "nightpage_prefs"
+    private const val KEY_MILKY_WAY = "atlas_milky_way"
+    private const val KEY_DEEP_SKY_GLOW = "atlas_deep_sky_glow"
     private const val KEY_LINES = "atlas_constellation_lines"
     private const val KEY_NAMES = "atlas_constellation_names"
     private const val KEY_BOUNDS = "atlas_constellation_bounds"
@@ -86,6 +90,8 @@ object AtlasLayersStore {
             ?.toSet()
             ?: defaults.deepSkyGroups
         return AtlasLayers(
+            milkyWay = prefs.getBoolean(KEY_MILKY_WAY, defaults.milkyWay),
+            deepSkyGlow = prefs.getBoolean(KEY_DEEP_SKY_GLOW, defaults.deepSkyGlow),
             constellationLines = prefs.getBoolean(KEY_LINES, defaults.constellationLines),
             constellationNames = prefs.getBoolean(KEY_NAMES, defaults.constellationNames),
             constellationBounds = prefs.getBoolean(KEY_BOUNDS, defaults.constellationBounds),
@@ -109,6 +115,8 @@ object AtlasLayersStore {
 
     fun save(context: Context, layers: AtlasLayers) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_MILKY_WAY, layers.milkyWay)
+            .putBoolean(KEY_DEEP_SKY_GLOW, layers.deepSkyGlow)
             .putBoolean(KEY_LINES, layers.constellationLines)
             .putBoolean(KEY_NAMES, layers.constellationNames)
             .putBoolean(KEY_BOUNDS, layers.constellationBounds)

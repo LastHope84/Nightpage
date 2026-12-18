@@ -3,6 +3,16 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.3]
+### Note
+- A small step toward a more real sky: the Milky Way now glows faintly behind the stars, and the brightest nebulae and galaxies get a soft smudge of colour instead of only a symbol. Both are layers you can switch off.
+### Added
+- **Milky Way band.** A brightness map of the diffuse sky, built by `tools/build_milkyway.py` from NASA's public "Deep Star Maps 2020" (stars blurred away, background subtracted), is drawn as a smooth tinted mesh in both the Horizon and Sky Area views: cool blue-white in the thin outer band, warmer toward the galactic centre. It follows the sky as you drag and zoom and slides under the horizon wash when you look below the ground. New layer: Layers → Sky → "Milky Way band" (on by default).
+- **Soft glow for bright deep-sky objects.** Bright, large objects (nebulae, galaxies, clusters down to about magnitude 9.5) now carry a faint soft-edged oval tinted by type, sized from their real major/minor axes, with the outline symbol still on top. New layer: Layers → Deep sky → "Soft glow for bright objects" (on by default).
+- Credit for the NASA/Goddard Scientific Visualization Studio star map added to the Data section in Settings.
+### Tests
+- Unit tests for the Milky Way brightness map (bilinear interpolation, wrap at 0h, pole clamping) and an asset guard for `milkyway.json`.
+
 ## [0.4.2]
 ### Note
 - The horizon dome is now a globe you can turn: drag anywhere on it and the sky moves with your finger, pinch to zoom in on a part of the sky, and look even below the horizon for objects that are under the ground right now.

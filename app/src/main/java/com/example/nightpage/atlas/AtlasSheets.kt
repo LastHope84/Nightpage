@@ -141,6 +141,9 @@ fun LayersSheet(
                 color = colors.onSurface
             )
 
+            SectionLabel("Sky")
+            SwitchRow("Milky Way band", layers.milkyWay) { onChange(layers.copy(milkyWay = it)) }
+
             SectionLabel("Constellations")
             SwitchRow("Names", layers.constellationNames) { onChange(layers.copy(constellationNames = it)) }
             SwitchRow("Figures", layers.constellationLines) { onChange(layers.copy(constellationLines = it)) }
@@ -163,6 +166,11 @@ fun LayersSheet(
 
             SectionLabel("Deep sky")
             SwitchRow("Deep-sky objects", layers.deepSky) { onChange(layers.copy(deepSky = it)) }
+            SwitchRow(
+                "Soft glow for bright objects",
+                checked = layers.deepSkyGlow,
+                enabled = layers.deepSky
+            ) { onChange(layers.copy(deepSkyGlow = it)) }
             DeepSkyGroup.entries.forEach { group ->
                 SwitchRow(
                     group.label,
