@@ -493,7 +493,7 @@ object HorizonSkyProjection {
             val kz = doubleArrayOf(-k[1], k[0], 0.0)
             val km = arrayOf(kx, ky, kz)
             for (i in 0..2) for (j in 0..2) {
-                val k2 = kx[i] * km[0][j] + ky[i] * km[1][j] + kz[i] * km[2][j]
+                val k2 = km[i][0] * km[0][j] + km[i][1] * km[1][j] + km[i][2] * km[2][j]
                 m[i][j] = (if (i == j) 1.0 else 0.0) + sinTheta * km[i][j] + (1.0 - cosTheta) * k2
             }
         }
