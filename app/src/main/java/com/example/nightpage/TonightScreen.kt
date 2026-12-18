@@ -1,5 +1,9 @@
 package com.example.nightpage
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,18 +28,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +53,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nightpage.astro.BodyNow
+import com.example.nightpage.astro.MoonPhase
 import com.example.nightpage.astro.Observer
 import com.example.nightpage.astro.SolarBody
 import com.example.nightpage.astro.Tonight
@@ -64,8 +76,8 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// A small set of Italian cities for Phase 1. The full comune list and an
-// opt-in "use my location" arrive with the atlas.
+// A small set of Italian cities for now; the full comune list arrives with
+// the atlas. The device's own position and typed coordinates sit beside them.
 private val CITIES = listOf(
     Observer("Rome", 41.9028, 12.4964),
     Observer("Milan", 45.4642, 9.1900),
@@ -79,33 +91,67 @@ private val NightPageInk = Color(0xFFF6F0E2)
 private val NightPageDim = Color(0xFF9AA6BC)
 private val NightPageCard = Color(0xFF111B2C)
 private val NightPageCardEdge = Color(0xFF1E2D45)
+private val NightPageWarning = Color(0xFFE0B37A)
 
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * The first face of Nightpage: what is in the sky tonight, computed on the
- * phone from the Phase 1 astronomy core. The atlas comes later; this is the
- * phase's window onto the maths.
+ * phone from the Phase 1 astronomy core. Location is optional everywhere: a
+ * city chip, the device's own position on request, or typed coordinates.
  */
 @Composable
 fun TonightScreen() {
-    var cityIndex by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var observer by remember { mutableStateOf(LocationStore.load(context) ?: CITIES[0]) }
     var tick by remember { mutableIntStateOf(0) }
+    var locating by remember { mutableStateOf(false) }
+    var locationMessage by remember { mutableStateOf<String?>(null) }
+    var showCoordinates by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
             tick++
         }
     }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            LocationFinder.hasPermission(context)
+        if (granted) {
+            locating = true
+        } else {
+            locationMessage = "Location permission denied — pick a city or enter coordinates."
+        }
+    }
+
+    LaunchedEffect(locating) {
+        if (!locating) return@LaunchedEffect
+        val location = LocationFinder.current(context)
+        locating = false
+        if (location != null) {
+            val found = Observer("My location", location.latitude, location.longitude)
+            observer = found
+            LocationStore.save(context, found)
+            locationMessage = null
+        } else {
+            locationMessage = "Couldn't get a position fix — pick a city or enter coordinates."
+        }
+    }
+
     val snapshot by produceState<TonightSnapshot?>(
         initialValue = null,
-        key1 = cityIndex,
+        key1 = observer,
         key2 = tick
     ) {
         val zone = ZoneId.systemDefault()
         value = withContext(Dispatchers.Default) {
-            Tonight.snapshot(CITIES[cityIndex], Instant.now(), zone)
+            Tonight.snapshot(observer, Instant.now(), zone)
         }
     }
 
@@ -144,8 +190,57 @@ fun TonightScreen() {
                     color = NightPageDim
                 )
                 Spacer(Modifier.height(12.dp))
-                CityChips(cityIndex) { cityIndex = it }
-                Spacer(Modifier.height(14.dp))
+                LocationChips(observer) {
+                    observer = it
+                    LocationStore.save(context, it)
+                    locationMessage = null
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            locationMessage = null
+                            if (LocationFinder.hasPermission(context)) locating = true
+                            else permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(
+                            if (locating) "Finding you…" else "Use my location",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NightPageInk
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showCoordinates = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(
+                            "Enter coordinates…",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NightPageInk
+                        )
+                    }
+                }
+                locationMessage?.let { message ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NightPageWarning
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
                 SkyDome(snap)
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -156,35 +251,126 @@ fun TonightScreen() {
                 PlanetsCard(snap)
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Computed on this device — the Sun, Moon and planets from Meeus and JPL elements. No network needed.",
+                    "Computed on this device — the Sun, Moon and planets from Meeus and JPL elements. No network needed. ${observer.name}: " +
+                        "${"%.2f".format(Locale.ENGLISH, observer.latitudeDeg)}°, ${"%.2f".format(Locale.ENGLISH, observer.longitudeDeg)}°",
                     style = MaterialTheme.typography.labelSmall,
                     color = NightPageDim.copy(alpha = 0.8f)
                 )
             }
         }
     }
+
+    if (showCoordinates) {
+        CoordinatesDialog(
+            initial = observer,
+            onDismiss = { showCoordinates = false }
+        ) { parsed ->
+            observer = parsed
+            LocationStore.save(context, parsed)
+            locationMessage = null
+            showCoordinates = false
+        }
+    }
 }
 
+private fun Observer.samePlace(other: Observer): Boolean =
+    abs(latitudeDeg - other.latitudeDeg) < 1e-4 && abs(longitudeDeg - other.longitudeDeg) < 1e-4
+
 @Composable
-private fun CityChips(selected: Int, onSelect: (Int) -> Unit) {
+private fun LocationChips(current: Observer, onSelect: (Observer) -> Unit) {
+    val chips = buildList {
+        if (CITIES.none { it.samePlace(current) }) add(current)
+        addAll(CITIES)
+    }
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CITIES.forEachIndexed { index, city ->
-            val isSelected = index == selected
+        chips.forEach { place ->
+            val isSelected = place.samePlace(current)
             Text(
-                text = city.name,
+                text = place.name,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (isSelected) Color(0xFF0B1322) else NightPageInk,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) NightPageInk else Color(0xFF16233A))
-                    .clickable { onSelect(index) }
+                    .clickable { onSelect(place) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             )
         }
+        Spacer(Modifier.width(4.dp))
     }
+}
+
+@Composable
+private fun CoordinatesDialog(
+    initial: Observer,
+    onDismiss: () -> Unit,
+    onConfirm: (Observer) -> Unit
+) {
+    var name by remember { mutableStateOf(if (initial.name in setOf("Rome", "Milan", "Naples", "Turin", "Palermo", "My location")) "" else initial.name) }
+    var latitude by remember { mutableStateOf("%.4f".format(Locale.ENGLISH, initial.latitudeDeg)) }
+    var longitude by remember { mutableStateOf("%.4f".format(Locale.ENGLISH, initial.longitudeDeg)) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NightPageCard,
+        title = {
+            Text("Enter coordinates", color = NightPageInk)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Decimal degrees. North and east positive; south and west negative.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NightPageDim
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = latitude,
+                    onValueChange = { latitude = it },
+                    label = { Text("Latitude") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = longitude,
+                    onValueChange = { longitude = it },
+                    label = { Text("Longitude") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = NightPageWarning)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val parsed = Coordinates.parse(name, latitude, longitude)
+                if (parsed == null) {
+                    error = "Use numbers between -90 and 90 for latitude and -180 and 180 for longitude."
+                } else {
+                    onConfirm(parsed)
+                }
+            }) {
+                Text("Use", color = NightPageInk)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = NightPageDim)
+            }
+        }
+    )
 }
 
 @Composable
@@ -236,18 +422,52 @@ private fun SkyDome(snap: TonightSnapshot) {
                 modifier = Modifier.align(Alignment.Center)
             )
         }
-        bodies.forEach { body ->
-            val x = (w * (body.horizontal.azimuthDeg / 360.0).toFloat()).coerceIn(28.dp, w - 28.dp)
+
+        // Bodies share the strip by azimuth. When two sit close together their
+        // names would land on top of each other, so labels take lanes: the
+        // first below its marker, the next above it, then higher still.
+        val placed = bodies.map { body ->
+            val x = (w * (body.horizontal.azimuthDeg / 360.0).toFloat()).coerceIn(30.dp, w - 30.dp)
             val altitudeFraction = (body.horizontal.altitudeDeg / 90.0).coerceIn(0.0, 1.0).toFloat()
-            val y = h * (0.90f - 0.78f * altitudeFraction)
-            SkyBodyMarker(
-                body = body,
+            val y = h * (0.86f - 0.74f * altitudeFraction)
+            Triple(body, x, y)
+        }.sortedBy { it.second }
+
+        val laneAnchors = mutableListOf<Pair<Dp, Int>>()
+        placed.forEach { (body, x, y) ->
+            val takenLanes = laneAnchors
+                .filter { abs((it.first - x).value) < 38f }
+                .map { it.second }
+                .toSet()
+            var lane = 0
+            while (lane in takenLanes && lane < 2) lane++
+            laneAnchors.add(x to lane)
+
+            SkyBodyDot(
+                body = body.body,
                 phase = snap.moonPhase,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .offset(x = x - 28.dp, y = y - 16.dp)
+                    .offset(x = x - 14.dp, y = y - 14.dp)
+            )
+            val labelY = when (lane) {
+                0 -> y + 10.dp
+                1 -> y - 34.dp
+                else -> y - 48.dp
+            }
+            Text(
+                text = body.body.label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = NightPageInk,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = x - 32.dp, y = labelY)
+                    .width(64.dp)
             )
         }
+
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -263,32 +483,21 @@ private fun SkyDome(snap: TonightSnapshot) {
 }
 
 @Composable
-private fun SkyBodyMarker(body: BodyNow, phase: com.example.nightpage.astro.MoonPhase, modifier: Modifier) {
-    Column(
-        modifier = modifier.width(56.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(modifier = Modifier.height(24.dp), contentAlignment = Alignment.Center) {
-            when (body.body) {
-                SolarBody.MOON -> MoonDisc(
-                    illumination = phase.illumination.toFloat(),
-                    waxing = phase.waxing,
-                    modifier = Modifier.size(20.dp)
-                )
-                SolarBody.SUN -> Box(
-                    Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFFFD37A))
-                )
-                else -> Box(
-                    Modifier.size(11.dp).clip(CircleShape).background(bodyColor(body.body))
-                )
-            }
+private fun SkyBodyDot(body: SolarBody, phase: MoonPhase, modifier: Modifier) {
+    Box(modifier.size(28.dp), contentAlignment = Alignment.Center) {
+        when (body) {
+            SolarBody.MOON -> MoonDisc(
+                illumination = phase.illumination.toFloat(),
+                waxing = phase.waxing,
+                modifier = Modifier.size(20.dp)
+            )
+            SolarBody.SUN -> Box(
+                Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFFFD37A))
+            )
+            else -> Box(
+                Modifier.size(11.dp).clip(CircleShape).background(bodyColor(body))
+            )
         }
-        Text(
-            text = body.body.label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = NightPageInk,
-            maxLines = 1
-        )
     }
 }
 
@@ -340,7 +549,7 @@ private fun MoonCard(snap: TonightSnapshot, modifier: Modifier) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, NightPageCardEdge)
+        border = BorderStroke(1.dp, NightPageCardEdge)
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -381,7 +590,7 @@ private fun SunCard(snap: TonightSnapshot, modifier: Modifier) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, NightPageCardEdge)
+        border = BorderStroke(1.dp, NightPageCardEdge)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text("Sun", style = MaterialTheme.typography.labelMedium, color = NightPageDim)
@@ -412,7 +621,7 @@ private fun PlanetsCard(snap: TonightSnapshot) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = NightPageCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, NightPageCardEdge)
+        border = BorderStroke(1.dp, NightPageCardEdge)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(
