@@ -337,7 +337,7 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
     }
 
     // Constellation artwork, under the horizon wash and under all stars/lines.
-    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(view.fovDeg) else 0f
+    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(view.fovDeg.toFloat()) else 0f
     if (artAlpha > 0f) {
         for (horizonArt in input.horizonArt) {
             val bitmap = input.artBitmap(horizonArt.art.file) ?: continue
@@ -830,7 +830,7 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
         }
     }
 
-    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(fov) else 0f
+    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(fov.toFloat()) else 0f
     if (artAlpha > 0f) {
         for (art in input.artworks) {
             val bitmap = input.artBitmap(art.file) ?: continue
