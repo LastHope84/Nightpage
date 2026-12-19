@@ -3,6 +3,17 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.4]
+### Note
+- The constellation module, first try: real constellation artwork now appears on the charts — Stellarium's illustrated figures, anchored to the stars, fading in as you zoom in. It is a layer and can be switched off.
+### Added
+- **Constellation artwork layer.** 85 of the 88 constellations carry an illustration from Stellarium's "modern" sky culture, converted to small tinted transparent WebP images by `tools/build_constellation_art.py` (about 1.8 MB in total) and paired with the three star anchors Stellarium provides. In the app each drawing is placed on the sky with an affine transform built from those three anchors, under the stars, lines and labels, and under the horizon wash in the dome view.
+- The artwork is hidden on whole-sky views and fades in as you zoom past about 85°, fully visible by 55°: pinch into a constellation on Sky Area, or zoom the Horizon dome in, to see the figures.
+- New layer: Layers → Constellations → "Artwork" (on by default).
+- The credits in Settings name Stellarium's team and the Free Art License for the illustrations; the licence notice also ships in `assets/art/CREDITS.txt`. Constellations without art: Puppis, Serpens (both halves), Vela.
+### Tests
+- Fade-in threshold tests and an asset guard for the artwork list, Orion's image and the credits file.
+
 ## [0.4.3]
 ### Note
 - A small step toward a more real sky: the Milky Way now glows faintly behind the stars, and the brightest nebulae and galaxies get a soft smudge of colour instead of only a symbol. Both are layers you can switch off.

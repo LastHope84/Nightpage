@@ -8,6 +8,7 @@ data class AtlasLayers(
     val milkyWay: Boolean = true,
     val deepSkyGlow: Boolean = true,
     val constellationLines: Boolean = true,
+    val constellationArt: Boolean = true,
     val constellationNames: Boolean = true,
     val constellationBounds: Boolean = false,
     val starNames: Boolean = true,
@@ -64,6 +65,7 @@ object AtlasLayersStore {
     private const val KEY_MILKY_WAY = "atlas_milky_way"
     private const val KEY_DEEP_SKY_GLOW = "atlas_deep_sky_glow"
     private const val KEY_LINES = "atlas_constellation_lines"
+    private const val KEY_ART = "atlas_constellation_art"
     private const val KEY_NAMES = "atlas_constellation_names"
     private const val KEY_BOUNDS = "atlas_constellation_bounds"
     private const val KEY_STAR_NAMES = "atlas_star_names"
@@ -93,6 +95,7 @@ object AtlasLayersStore {
             milkyWay = prefs.getBoolean(KEY_MILKY_WAY, defaults.milkyWay),
             deepSkyGlow = prefs.getBoolean(KEY_DEEP_SKY_GLOW, defaults.deepSkyGlow),
             constellationLines = prefs.getBoolean(KEY_LINES, defaults.constellationLines),
+            constellationArt = prefs.getBoolean(KEY_ART, defaults.constellationArt),
             constellationNames = prefs.getBoolean(KEY_NAMES, defaults.constellationNames),
             constellationBounds = prefs.getBoolean(KEY_BOUNDS, defaults.constellationBounds),
             starNames = prefs.getBoolean(KEY_STAR_NAMES, defaults.starNames),
@@ -118,6 +121,7 @@ object AtlasLayersStore {
             .putBoolean(KEY_MILKY_WAY, layers.milkyWay)
             .putBoolean(KEY_DEEP_SKY_GLOW, layers.deepSkyGlow)
             .putBoolean(KEY_LINES, layers.constellationLines)
+            .putBoolean(KEY_ART, layers.constellationArt)
             .putBoolean(KEY_NAMES, layers.constellationNames)
             .putBoolean(KEY_BOUNDS, layers.constellationBounds)
             .putBoolean(KEY_STAR_NAMES, layers.starNames)
@@ -135,4 +139,14 @@ object AtlasLayersStore {
             .putFloat(KEY_DEEP_SKY_MAG, layers.deepSkyMagLimit)
             .apply()
     }
+}
+
+/**
+ * How visible the constellation artwork is at a given field of view: hidden
+ * on the whole-sky views, fading in as you zoom into a constellation.
+ */
+fun constellationArtAlpha(fovDeg: Float): Float = when {
+    fovDeg >= 85f -> 0f
+    fovDeg <= 55f -> 0.62f
+    else -> 0.62f * (85f - fovDeg) / 30f
 }

@@ -20,6 +20,15 @@ class AtlasLayersTest {
     }
 
     @Test
+    fun constellationArtFadesInWhenZooming() {
+        assertEquals(0f, constellationArtAlpha(90f), 1e-6f)
+        assertEquals(0f, constellationArtAlpha(85f), 1e-6f)
+        assertEquals(0.62f, constellationArtAlpha(55f), 1e-6f)
+        assertEquals(0.62f, constellationArtAlpha(20f), 1e-6f)
+        assertEquals(0.31f, constellationArtAlpha(70f), 0.001f)
+    }
+
+    @Test
     fun wideFieldsShowFewerDeepSkyObjects() {
         assertEquals(8.0, effectiveDeepSkyMagLimit(14.0f, 120.0), 1e-6)
         assertEquals(9.0, effectiveDeepSkyMagLimit(14.0f, 80.0), 1e-6)

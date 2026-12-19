@@ -50,6 +50,8 @@ import com.example.nightpage.atlas.AtlasLayersStore
 import com.example.nightpage.atlas.AtlasTarget
 import com.example.nightpage.atlas.ChartProjection
 import com.example.nightpage.atlas.ChartView
+import com.example.nightpage.atlas.ConstellationArt
+import com.example.nightpage.atlas.ConstellationArtStore
 import com.example.nightpage.atlas.FindSheet
 import com.example.nightpage.atlas.HorizonChart
 import com.example.nightpage.atlas.HorizonView
@@ -160,6 +162,12 @@ fun AtlasScreen() {
     }
     val milkyWay by produceState<MilkyWayMap>(initialValue = MilkyWayMap.EMPTY) {
         value = MilkyWayStore.load(context)
+    }
+    val artwork by produceState<List<ConstellationArt>>(initialValue = emptyList()) {
+        value = ConstellationArtStore.all(context)
+    }
+    val artBitmap: (String) -> android.graphics.Bitmap? = remember(context) {
+        { file: String -> ConstellationArtStore.bitmap(context, file) }
     }
     val constellationMap = remember(constellations) {
         constellations?.associateBy { it.abbr } ?: emptyMap()
@@ -441,7 +449,9 @@ fun AtlasScreen() {
                         onSelect = { selected = it },
                         view = horizonView,
                         onViewChange = { horizonView = it },
-                        milkyWay = milkyWay
+                        milkyWay = milkyWay,
+                        artworks = artwork,
+                        artBitmap = artBitmap
                     )
                     AtlasViewMode.SKY_AREA -> SkyAreaChart(
                         view = view,
@@ -459,7 +469,9 @@ fun AtlasScreen() {
                         onSelect = { selected = it },
                         observer = observer,
                         jd = jd,
-                        milkyWay = milkyWay
+                        milkyWay = milkyWay,
+                        artworks = artwork,
+                        artBitmap = artBitmap
                     )
                 }
             }

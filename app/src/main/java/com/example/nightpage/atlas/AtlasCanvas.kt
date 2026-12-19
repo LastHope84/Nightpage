@@ -66,6 +66,7 @@ private const val J2000_OBLIQUITY = 23.4392911
 
 private data class HorizonStarPoint(val star: Star, val altitudeDeg: Double, val azimuthDeg: Double)
 private data class HorizonDeepPoint(val deepSky: DeepSky, val altitudeDeg: Double, val azimuthDeg: Double)
+private data class HorizonArt(val art: ConstellationArt, val anchors: List<Horizontal>)
 
 private data class HorizonInputs(
     val observer: Observer,
@@ -80,7 +81,9 @@ private data class HorizonInputs(
     val onSelect: (AtlasTarget) -> Unit,
     val view: HorizonView,
     val onViewChange: (HorizonView) -> Unit,
-    val milkyWay: MilkyWayMap
+    val milkyWay: MilkyWayMap,
+    val horizonArt: List<HorizonArt>,
+    val artBitmap: (String) -> android.graphics.Bitmap?
 )
 
 private data class SkyAreaInputs(
@@ -96,7 +99,9 @@ private data class SkyAreaInputs(
     val onViewChange: (ChartView) -> Unit,
     val observer: Observer,
     val jd: Double,
-    val milkyWay: MilkyWayMap
+    val milkyWay: MilkyWayMap,
+    val artworks: List<ConstellationArt>,
+    val artBitmap: (String) -> android.graphics.Bitmap?
 )
 
 // ---- Horizon view ----
@@ -115,7 +120,9 @@ fun HorizonChart(
     onSelect: (AtlasTarget) -> Unit,
     view: HorizonView,
     onViewChange: (HorizonView) -> Unit,
-    milkyWay: MilkyWayMap
+    milkyWay: MilkyWayMap,
+    artworks: List<ConstellationArt>,
+    artBitmap: (String) -> android.graphics.Bitmap?
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { 28.dp.toPx() }
@@ -152,11 +159,29 @@ fun HorizonChart(
         }
     }
 
+    val horizonArt by produceState(
+        initialValue = emptyList<HorizonArt>(),
+        key1 = artworks,
+        key2 = observer to jd
+    ) {
+        value = withContext(Dispatchers.Default) {
+            artworks.map { art ->
+                HorizonArt(
+                    art,
+                    art.anchors.map { anchor ->
+                        val eqDate = Precession.fromJ2000(Equatorial(anchor.raDeg, anchor.decDeg), jd)
+                        Astro.toHorizontal(eqDate, jd, observer.latitudeDeg, observer.longitudeDeg)
+                    }
+                )
+            }
+        }
+    }
+
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val latest: State<HorizonInputs> = rememberUpdatedState(
         HorizonInputs(
             observer, jd, bodies, starPoints, deepPoints, constellations, layers,
-            moonPhase, target, onSelect, view, onViewChange, milkyWay
+            moonPhase, target, onSelect, view, onViewChange, milkyWay, horizonArt, artBitmap
         )
     )
 
@@ -308,6 +333,25 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
             val horizontal = HorizonSkyProjection.unproject(x, y, view, wd, hd)
             val ofDate = SkyTransform.horizontalToEquatorial(horizontal, jd, lat, lon)
             Precession.toJ2000(ofDate, jd)
+        }
+    }
+
+    // Constellation artwork, under the horizon wash and under all stars/lines.
+    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(view.fovDeg) else 0f
+    if (artAlpha > 0f) {
+        for (horizonArt in input.horizonArt) {
+            val bitmap = input.artBitmap(horizonArt.art.file) ?: continue
+            val anchors = ArrayList<Offset>(3)
+            var ok = true
+            for (anchor in horizonArt.anchors.take(3)) {
+                val p = projectPoint(anchor.altitudeDeg, anchor.azimuthDeg)
+                if (p == null) {
+                    ok = false
+                    break
+                }
+                anchors += Offset(p.x.toFloat(), p.y.toFloat())
+            }
+            if (ok) drawConstellationArt(bitmap, horizonArt.art.anchors, anchors, artAlpha)
         }
     }
 
@@ -661,7 +705,9 @@ fun SkyAreaChart(
     onSelect: (AtlasTarget) -> Unit,
     observer: Observer,
     jd: Double,
-    milkyWay: MilkyWayMap
+    milkyWay: MilkyWayMap,
+    artworks: List<ConstellationArt>,
+    artBitmap: (String) -> android.graphics.Bitmap?
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { 28.dp.toPx() }
@@ -669,7 +715,7 @@ fun SkyAreaChart(
     val latest: State<SkyAreaInputs> = rememberUpdatedState(
         SkyAreaInputs(
             view, stars, deepSky, bodies, constellations, layers, moonPhase,
-            target, onSelect, onViewChange, observer, jd, milkyWay
+            target, onSelect, onViewChange, observer, jd, milkyWay, artworks, artBitmap
         )
     )
 
@@ -781,6 +827,24 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     if (input.layers.milkyWay && input.milkyWay.cols > 0) {
         drawMilkyWayMesh(w, h, input.milkyWay, 0.42f) { x, y ->
             ChartProjection.unproject(x, y, view, wd, hd)
+        }
+    }
+
+    val artAlpha = if (input.layers.constellationArt) constellationArtAlpha(fov) else 0f
+    if (artAlpha > 0f) {
+        for (art in input.artworks) {
+            val bitmap = input.artBitmap(art.file) ?: continue
+            val anchors = ArrayList<Offset>(3)
+            var ok = true
+            for (anchor in art.anchors.take(3)) {
+                val p = ChartProjection.project(anchor.raDeg, anchor.decDeg, view, wd, hd)
+                if (p == null || abs(p.x) > 8.0 * wd || abs(p.y) > 8.0 * hd) {
+                    ok = false
+                    break
+                }
+                anchors += Offset(p.x.toFloat(), p.y.toFloat())
+            }
+            if (ok) drawConstellationArt(bitmap, art.anchors, anchors, artAlpha)
         }
     }
 
@@ -1283,6 +1347,50 @@ private fun starLabelMagThreshold(fov: Double): Double = when {
     else -> 10.5
 }
 
+
+/**
+ * Places a constellation illustration on the sky with the affine transform
+ * that maps its three star anchors to their projected screen positions.
+ */
+private fun DrawScope.drawConstellationArt(
+    bitmap: android.graphics.Bitmap,
+    imageAnchors: List<ArtAnchor>,
+    screenAnchors: List<Offset>,
+    alpha: Float
+) {
+    if (imageAnchors.size < 3 || screenAnchors.size < 3 || alpha <= 0.005f) return
+    val src = floatArrayOf(
+        imageAnchors[0].x, imageAnchors[0].y,
+        imageAnchors[1].x, imageAnchors[1].y,
+        imageAnchors[2].x, imageAnchors[2].y
+    )
+    val dst = floatArrayOf(
+        screenAnchors[0].x, screenAnchors[0].y,
+        screenAnchors[1].x, screenAnchors[1].y,
+        screenAnchors[2].x, screenAnchors[2].y
+    )
+    val matrix = android.graphics.Matrix()
+    if (!matrix.setPolyToPoly(src, 0, dst, 0, 3)) return
+
+    // Skip if the drawing's bounding box lies well outside the screen.
+    val corners = floatArrayOf(
+        0f, 0f,
+        bitmap.width.toFloat(), 0f,
+        bitmap.width.toFloat(), bitmap.height.toFloat(),
+        0f, bitmap.height.toFloat()
+    )
+    matrix.mapPoints(corners)
+    val minX = minOf(corners[0], corners[2], corners[4], corners[6])
+    val maxX = maxOf(corners[0], corners[2], corners[4], corners[6])
+    val minY = minOf(corners[1], corners[3], corners[5], corners[7])
+    val maxY = maxOf(corners[1], corners[3], corners[5], corners[7])
+    if (maxX < 0f || minX > size.width || maxY < 0f || minY > size.height) return
+
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        this.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
+    }
+    drawContext.canvas.nativeCanvas.drawBitmap(bitmap, matrix, paint)
+}
 
 // ---- Soft sky sprites ----
 

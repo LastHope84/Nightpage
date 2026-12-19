@@ -1,0 +1,5 @@
+Constellation illustrations in this folder are from the 'modern' sky culture of
+Stellarium (https://stellarium.org/), by Stellarium's team.
+License: Free Art License (https://artlibre.org/licence/lal/en/)
+Source: https://github.com/stellarium/stellarium/tree/master/skycultures/modern
+Converted to tinted transparent WebP for Nightpage by tools/build_constellation_art.py.

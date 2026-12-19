@@ -36,6 +36,18 @@ class CatalogAssetTest {
     }
 
     @Test
+    fun constellationArtworkIsPresent() {
+        val json = asset("constellation_art.json")
+        assertTrue("constellation_art.json missing at ${json.absolutePath}", json.exists())
+        val text = json.readText()
+        assertTrue(text.contains("\"abbr\":\"Ori\""))
+        assertTrue(text.length > 8000)
+        val orion = asset("art/Ori.webp")
+        assertTrue("Ori.webp missing", orion.exists() && orion.length() > 2000)
+        assertTrue(asset("art/CREDITS.txt").exists())
+    }
+
+    @Test
     fun constellationFiguresArePresent() {
         val json = asset("constellations.json")
         assertTrue("constellations.json missing at ${json.absolutePath}", json.exists())

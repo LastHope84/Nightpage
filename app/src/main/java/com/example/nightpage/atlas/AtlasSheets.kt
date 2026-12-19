@@ -147,6 +147,7 @@ fun LayersSheet(
             SectionLabel("Constellations")
             SwitchRow("Names", layers.constellationNames) { onChange(layers.copy(constellationNames = it)) }
             SwitchRow("Figures", layers.constellationLines) { onChange(layers.copy(constellationLines = it)) }
+            SwitchRow("Artwork", layers.constellationArt) { onChange(layers.copy(constellationArt = it)) }
             SwitchRow("Boundaries", layers.constellationBounds) { onChange(layers.copy(constellationBounds = it)) }
 
             SectionLabel("Stars")
