@@ -1445,47 +1445,60 @@ private fun DrawScope.drawMilkyWayMesh(
     val cols = ceil(w / cellPx).toInt().coerceIn(1, 40)
     val rows = ceil(h / cellPx).toInt().coerceIn(1, 60)
     val vx = cols + 1
-    val vy = rows + 1
-    val positions = FloatArray(vx * vy * 2)
-    val colors = IntArray(vx * vy)
-    for (j in 0 until vy) {
-        val y = h * j / rows
-        for (i in 0 until vx) {
-            val x = w * i / cols
-            val index = j * vx + i
-            positions[index * 2] = x
-            positions[index * 2 + 1] = y
-            val eq = sampler(x.toDouble(), y.toDouble())
-            val lum = map.luminance(eq.raDeg, eq.decDeg)
-            val alpha = (Math.pow(lum.toDouble(), 0.85) * maxAlpha).toFloat().coerceIn(0f, 1f)
-            val color = lerp(AtlasColors.MilkyWayCool, AtlasColors.MilkyWayWarm, lum)
-            colors[index] = color.copy(alpha = alpha).toArgb()
-        }
-    }
-    val indices = ShortArray(cols * rows * 6)
-    var k = 0
-    for (j in 0 until rows) {
-        for (i in 0 until cols) {
-            val a = (j * vx + i).toShort()
-            val b = (a + 1).toShort()
-            val c = ((j + 1) * vx + i).toShort()
-            val d = (c + 1).toShort()
-            indices[k++] = a
-            indices[k++] = c
-            indices[k++] = b
-            indices[k++] = b
-            indices[k++] = c
-            indices[k++] = d
-        }
-    }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    drawContext.canvas.nativeCanvas.drawVertices(
-        android.graphics.Canvas.VertexMode.TRIANGLES,
-        vx * vy,
-        positions, 0,
-        null, 0,
-        colors, 0,
-        indices, 0, indices.size,
-        paint
-    )
+    val nativeCanvas = drawContext.canvas.nativeCanvas
+
+    // Draw the mesh in short strips. A single drawVertices call with the
+    // whole screen mesh loses everything past about a thousand indices on
+    // some GPUs (seen as a hard horizontal cut in the Milky Way glow), so
+    // each strip stays small.
+    val rowsPerChunk = 3
+    var rowStart = 0
+    while (rowStart < rows) {
+        val chunkRows = minOf(rowsPerChunk, rows - rowStart)
+        val vy = chunkRows + 1
+        val positions = FloatArray(vx * vy * 2)
+        val colors = IntArray(vx * vy)
+        for (jj in 0 until vy) {
+            val j = rowStart + jj
+            val y = h * j / rows
+            for (i in 0 until vx) {
+                val x = w * i / cols
+                val index = jj * vx + i
+                positions[index * 2] = x
+                positions[index * 2 + 1] = y
+                val eq = sampler(x.toDouble(), y.toDouble())
+                val lum = map.luminance(eq.raDeg, eq.decDeg)
+                val alpha = (Math.pow(lum.toDouble(), 0.85) * maxAlpha).toFloat().coerceIn(0f, 1f)
+                val color = lerp(AtlasColors.MilkyWayCool, AtlasColors.MilkyWayWarm, lum)
+                colors[index] = color.copy(alpha = alpha).toArgb()
+            }
+        }
+        val indices = ShortArray(chunkRows * cols * 6)
+        var k = 0
+        for (j in 0 until chunkRows) {
+            for (i in 0 until cols) {
+                val a = (j * vx + i).toShort()
+                val b = (a + 1).toShort()
+                val c = ((j + 1) * vx + i).toShort()
+                val d = (c + 1).toShort()
+                indices[k++] = a
+                indices[k++] = c
+                indices[k++] = b
+                indices[k++] = b
+                indices[k++] = c
+                indices[k++] = d
+            }
+        }
+        nativeCanvas.drawVertices(
+            android.graphics.Canvas.VertexMode.TRIANGLES,
+            vx * vy,
+            positions, 0,
+            null, 0,
+            colors, 0,
+            indices, 0, indices.size,
+            paint
+        )
+        rowStart += chunkRows
+    }
 }

@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.6]
+### Fixed
+- **Milky Way glow no longer cuts off at a hard horizontal line.** The glow mesh was drawn in one `drawVertices` call; on some GPUs everything past roughly a thousand vertex indices was dropped, leaving a sharp bright-to-dark edge about halfway down the chart as you panned. The mesh is now drawn in short strips of a few rows each, so the whole visible sky keeps its glow.
 ## [0.4.5]
 ### Fixed
 - **Constellation artwork no longer spills over the header.** When a constellation's anchor stars were off-screen, its illustration could be drawn outside the chart and appear as a sharp translucent section under the Horizon / Sky Area pills and behind the top bar. The chart area is now clipped so artwork and every other chart element stay inside it.
