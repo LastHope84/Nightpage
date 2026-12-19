@@ -329,7 +329,7 @@ private fun DrawScope.drawHorizonChart(input: HorizonInputs, w: Float, h: Float)
         val lat = input.observer.latitudeDeg
         val lon = input.observer.longitudeDeg
         val jd = input.jd
-        drawMilkyWayMesh(w, h, input.milkyWay, 0.42f) { x, y ->
+        drawMilkyWayGlow(w, h, input.milkyWay, 0.42f) { x, y ->
             val horizontal = HorizonSkyProjection.unproject(x, y, view, wd, hd)
             val ofDate = SkyTransform.horizontalToEquatorial(horizontal, jd, lat, lon)
             Precession.toJ2000(ofDate, jd)
@@ -825,7 +825,7 @@ private fun DrawScope.drawSkyAreaChart(input: SkyAreaInputs, w: Float, h: Float)
     val deepLimit = effectiveDeepSkyMagLimit(input.layers.deepSkyMagLimit, fov.toDouble())
 
     if (input.layers.milkyWay && input.milkyWay.cols > 0) {
-        drawMilkyWayMesh(w, h, input.milkyWay, 0.42f) { x, y ->
+        drawMilkyWayGlow(w, h, input.milkyWay, 0.42f) { x, y ->
             ChartProjection.unproject(x, y, view, wd, hd)
         }
     }
@@ -1411,6 +1411,37 @@ private object SkySprites {
         }
         android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
     }
+
+    /**
+     * A small palette of tinted soft blobs in the Milky Way colours (cool to
+     * warm). Using pre-tinted bitmaps avoids allocating a colour filter for
+     * every blob on every frame.
+     */
+    val milkyBlobs: Array<android.graphics.Bitmap> by lazy {
+        val count = 16
+        val size = 64
+        val cool = AtlasColors.MilkyWayCool
+        val warm = AtlasColors.MilkyWayWarm
+        Array(count) { step ->
+            val t = step.toFloat() / (count - 1)
+            val r = ((cool.red + (warm.red - cool.red) * t) * 255f).toInt().coerceIn(0, 255)
+            val g = ((cool.green + (warm.green - cool.green) * t) * 255f).toInt().coerceIn(0, 255)
+            val b = ((cool.blue + (warm.blue - cool.blue) * t) * 255f).toInt().coerceIn(0, 255)
+            val pixels = IntArray(size * size)
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val dx = (x + 0.5f) / size * 2f - 1f
+                    val dy = (y + 0.5f) / size * 2f - 1f
+                    val r2 = dx * dx + dy * dy
+                    val alpha = if (r2 >= 1f) 0f else (1f - r2) * (1f - r2)
+                    pixels[y * size + x] = android.graphics.Color.argb(
+                        (alpha * 255f).toInt(), r, g, b
+                    )
+                }
+            }
+            android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        }
+    }
 }
 
 /** A faint soft-edged tinted oval: the "smudge" of a bright nebula or galaxy. */
@@ -1428,12 +1459,13 @@ private fun DrawScope.drawDeepSkyGlow(center: Offset, rx: Float, ry: Float, colo
 }
 
 /**
- * Draws the Milky Way glow as a coarse screen mesh: every mesh vertex is
- * mapped to a sky direction, looked up in the baked brightness grid and
- * given a tinted colour with alpha; Android interpolates the colours across
- * the triangles, which gives a smooth diffuse band in either projection.
+ * Draws the Milky Way glow as a dense layer of soft overlapping blobs: a
+ * hex-staggered screen grid, each blob tinted from the baked brightness grid
+ * at that screen point. Per-vertex `drawVertices` meshes proved unreliable on
+ * device GPUs (hard horizontal cut, then banding), while soft bitmaps are
+ * rendered the same way everywhere and blend into a smooth diffuse band.
  */
-private fun DrawScope.drawMilkyWayMesh(
+private fun DrawScope.drawMilkyWayGlow(
     w: Float,
     h: Float,
     map: MilkyWayMap,
@@ -1441,64 +1473,30 @@ private fun DrawScope.drawMilkyWayMesh(
     sampler: (Double, Double) -> Equatorial
 ) {
     if (map.cols <= 0 || map.rows <= 0 || w <= 0f || h <= 0f) return
-    val cellPx = 28.dp.toPx().coerceAtLeast(8f)
-    val cols = ceil(w / cellPx).toInt().coerceIn(1, 40)
-    val rows = ceil(h / cellPx).toInt().coerceIn(1, 60)
-    val vx = cols + 1
+    val step = 24.dp.toPx().coerceAtLeast(6f)
+    val rowStep = step * 0.8660254f
+    val radius = step * 1.3f
+    val rows = ceil(h / rowStep).toInt().coerceIn(1, 160)
+    val cols = (ceil(w / step).toInt() + 2).coerceIn(1, 160)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val nativeCanvas = drawContext.canvas.nativeCanvas
-
-    // Draw the mesh in short strips. A single drawVertices call with the
-    // whole screen mesh loses everything past about a thousand indices on
-    // some GPUs (seen as a hard horizontal cut in the Milky Way glow), so
-    // each strip stays small.
-    val rowsPerChunk = 3
-    var rowStart = 0
-    while (rowStart < rows) {
-        val chunkRows = minOf(rowsPerChunk, rows - rowStart)
-        val vy = chunkRows + 1
-        val positions = FloatArray(vx * vy * 2)
-        val colors = IntArray(vx * vy)
-        for (jj in 0 until vy) {
-            val j = rowStart + jj
-            val y = h * j / rows
-            for (i in 0 until vx) {
-                val x = w * i / cols
-                val index = jj * vx + i
-                positions[index * 2] = x
-                positions[index * 2 + 1] = y
-                val eq = sampler(x.toDouble(), y.toDouble())
-                val lum = map.luminance(eq.raDeg, eq.decDeg)
-                val alpha = (Math.pow(lum.toDouble(), 0.85) * maxAlpha).toFloat().coerceIn(0f, 1f)
-                val color = lerp(AtlasColors.MilkyWayCool, AtlasColors.MilkyWayWarm, lum)
-                colors[index] = color.copy(alpha = alpha).toArgb()
-            }
+    val dst = RectF()
+    val blobs = SkySprites.milkyBlobs
+    for (j in 0 until rows) {
+        val y = rowStep * (j + 0.5f)
+        val xShift = if (j % 2 == 0) 0f else step * 0.5f
+        for (i in 0 until cols) {
+            val x = i * step + xShift - step
+            val eq = sampler(x.toDouble(), y.toDouble())
+            val lum = map.luminance(eq.raDeg, eq.decDeg)
+            if (lum <= 0.056f) continue
+            val effective = (Math.pow(lum.toDouble(), 0.85) * maxAlpha).toFloat()
+            val alpha = (effective * 0.49f).coerceIn(0f, 1f)
+            if (alpha < 0.004f) continue
+            val tint = (lum.coerceIn(0f, 1f) * (blobs.size - 1)).toInt()
+            paint.alpha = (alpha * 255f).toInt()
+            dst.set(x - radius, y - radius, x + radius, y + radius)
+            nativeCanvas.drawBitmap(blobs[tint], null, dst, paint)
         }
-        val indices = ShortArray(chunkRows * cols * 6)
-        var k = 0
-        for (j in 0 until chunkRows) {
-            for (i in 0 until cols) {
-                val a = (j * vx + i).toShort()
-                val b = (a + 1).toShort()
-                val c = ((j + 1) * vx + i).toShort()
-                val d = (c + 1).toShort()
-                indices[k++] = a
-                indices[k++] = c
-                indices[k++] = b
-                indices[k++] = b
-                indices[k++] = c
-                indices[k++] = d
-            }
-        }
-        nativeCanvas.drawVertices(
-            android.graphics.Canvas.VertexMode.TRIANGLES,
-            vx * vy,
-            positions, 0,
-            null, 0,
-            colors, 0,
-            indices, 0, indices.size,
-            paint
-        )
-        rowStart += chunkRows
     }
 }

@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.7]
+### Fixed
+- **Milky Way glow is smooth again — no more horizontal banding.** Drawing the glow as per-vertex-coloured triangles (`drawVertices`) was unreliable on device GPUs: first a hard cut, then alternating bright horizontal stripes after the strip workaround. The glow is now drawn as a dense hex-staggered field of soft overlapping tinted blobs sampled from the same brightness grid, blended with ordinary bitmap drawing. It looks the same — cool blue-white outer band, warmer toward the galactic centre — but renders identically on every device.
 ## [0.4.6]
 ### Fixed
 - **Milky Way glow no longer cuts off at a hard horizontal line.** The glow mesh was drawn in one `drawVertices` call; on some GPUs everything past roughly a thousand vertex indices was dropped, leaving a sharp bright-to-dark edge about halfway down the chart as you panned. The mesh is now drawn in short strips of a few rows each, so the whole visible sky keeps its glow.
