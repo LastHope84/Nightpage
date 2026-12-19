@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -434,7 +435,9 @@ fun AtlasScreen() {
             Spacer(Modifier.height(6.dp))
 
             // ---- Chart ----
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            // Clipped: constellation artwork mapped from anchors that sit off
+            // screen can otherwise paint outside the chart and over the header.
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 when (mode) {
                     AtlasViewMode.HORIZON -> HorizonChart(
                         observer = observer,

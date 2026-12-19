@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.5]
+### Fixed
+- **Constellation artwork no longer spills over the header.** When a constellation's anchor stars were off-screen, its illustration could be drawn outside the chart and appear as a sharp translucent section under the Horizon / Sky Area pills and behind the top bar. The chart area is now clipped so artwork and every other chart element stay inside it.
 ## [0.4.4]
 ### Note
 - The constellation module, first try: real constellation artwork now appears on the charts — Stellarium's illustrated figures, anchored to the stars, fading in as you zoom in. It is a layer and can be switched off.
