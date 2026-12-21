@@ -415,6 +415,36 @@ private sealed interface LoreListEntry {
     }
 }
 
+private fun deepSkyMatchesQuery(obj: DeepSky, normalizedQuery: String): Boolean {
+    if (normalizedQuery.isEmpty()) return true
+    val text = listOfNotNull(
+        CatalogText.messierTitle(obj),
+        obj.name,
+        obj.common,
+        obj.con,
+        CatalogText.deepSkyTypeLabel(obj.type),
+        obj.messier?.let { "m$it" }
+    ).joinToString(" ")
+    return CatalogText.normalizeSearch(text).contains(normalizedQuery)
+}
+
+private fun loreEntrySearchText(entry: LoreListEntry): String = when (entry) {
+    is LoreListEntry.AsterismEntry ->
+        "asterism ${entry.asterism.name} ${entry.conName} ${entry.asterism.text}"
+    is LoreListEntry.StarEntry -> "star ${entry.lore.name} ${entry.lore.text}"
+    is LoreListEntry.DeepSkyEntry -> {
+        val deepSky = entry.deepSky
+        val heading = deepSky?.let { CatalogText.messierTitle(it) } ?: entry.lore.key
+        val meta = deepSky?.let {
+            "${it.name} ${it.common} ${CatalogText.deepSkyTypeLabel(it.type)}"
+        } ?: ""
+        "deep sky ${entry.lore.key} $heading $meta ${entry.lore.text}"
+    }
+    is LoreListEntry.ConstellationEntry ->
+        "constellation ${entry.constellation.name} ${entry.constellation.abbr} ${entry.text}"
+    is LoreListEntry.SolarEntry -> "solar system ${entry.lore.name} ${entry.lore.text}"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogueSheet(
@@ -433,6 +463,7 @@ fun CatalogueSheet(
     var group by remember { mutableStateOf<DeepSkyGroup?>(null) }
     var upOnly by remember { mutableStateOf(false) }
     var loreCategory by remember { mutableStateOf<LoreCategory?>(null) }
+    var query by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf<LoreDetail?>(null) }
 
     val objects by produceState<List<DeepSky>?>(initialValue = null) {
@@ -534,9 +565,27 @@ fun CatalogueSheet(
                 color = colors.onSurface
             )
             Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                placeholder = {
+                    Text(
+                        if (section == CatalogueSection.MESSIER) "Search Messier number or name…"
+                        else "Search lore — Orion, galaxy, myth…"
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CatalogueSection.entries.forEach { option ->
-                    CataloguePill(option.label, section == option) { section = option }
+                    CataloguePill(option.label, section == option) {
+                        if (section != option) {
+                            section = option
+                            query = ""
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -562,9 +611,11 @@ fun CatalogueSheet(
                         )
                         Spacer(Modifier.height(24.dp))
                     } else {
+                        val normalizedQuery = CatalogText.normalizeSearch(query.trim())
                         val filtered = all
                             .filter { obj ->
-                                (group == null || DeepSkyGroup.of(obj.type) == group) &&
+                                deepSkyMatchesQuery(obj, normalizedQuery) &&
+                                    (group == null || DeepSkyGroup.of(obj.type) == group) &&
                                     (!upOnly || (horizontalById[obj.id]?.altitudeDeg ?: -90.0) > 0.0)
                             }
                             .let { list ->
@@ -595,7 +646,8 @@ fun CatalogueSheet(
                         Spacer(Modifier.height(4.dp))
                         if (filtered.isEmpty()) {
                             Text(
-                                "Nothing in the Messier catalogue matches that right now.",
+                                if (query.isBlank()) "Nothing in the Messier catalogue matches that right now."
+                                else "Nothing in the Messier catalogue matches \"${query.trim()}\".",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant
                             )
@@ -647,6 +699,11 @@ fun CatalogueSheet(
                         )
                         Spacer(Modifier.height(24.dp))
                     } else {
+                        val normalizedQuery = CatalogText.normalizeSearch(query.trim())
+                        val shownEntries = if (normalizedQuery.isEmpty()) loreEntries
+                        else loreEntries.filter { entry ->
+                            CatalogText.normalizeSearch(loreEntrySearchText(entry)).contains(normalizedQuery)
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -660,13 +717,21 @@ fun CatalogueSheet(
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "${loreEntries.size} entries",
+                            if (query.isBlank()) "${loreEntries.size} entries"
+                            else "${shownEntries.size} of ${loreEntries.size}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
                         Spacer(Modifier.height(4.dp))
+                        if (shownEntries.isEmpty()) {
+                            Text(
+                                "Nothing in the lore matches \"${query.trim()}\".",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        } else {
                         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
-                            itemsIndexed(loreEntries, key = { _, entry -> entry.key }) { _, entry ->
+                            itemsIndexed(shownEntries, key = { _, entry -> entry.key }) { _, entry ->
                                 val (title, subtitle) = when (entry) {
                                     is LoreListEntry.AsterismEntry -> entry.asterism.name to
                                         "Asterism · in ${entry.conName}"
@@ -736,6 +801,7 @@ fun CatalogueSheet(
                                 }
                                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
                             }
+                        }
                         }
                     }
                 }

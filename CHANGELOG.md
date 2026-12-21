@@ -3,6 +3,11 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.10]
+### Note
+- The catalogue can be searched now: one box at the top of the Catalogue sheet finds Messier objects by number, name, type or constellation and lore entries by title or by words in their story.
+### Added
+- **Search in the Catalogue sheet.** Works on both tabs and combines with the existing pills: type "m42", "orion", "galaxy" or "scorpion" and the list narrows as you type. Switching between Messier and Lore clears the query so a search for one doesn't silently hide the other.
 ## [0.4.9]
 ### Note
 - Lore! The catalogue has a second tab, **Lore**, with short "About" stories for all 88 constellations, 36 bright stars, 34 deep-sky highlights, 19 asterisms such as Orion's Belt and the Big Dipper, and the Sun, Moon and planets. The same paragraph appears at the top of the information panel whenever you tap an object that has one.
