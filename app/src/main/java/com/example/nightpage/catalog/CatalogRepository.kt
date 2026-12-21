@@ -40,7 +40,7 @@ data class Constellation(
 object CatalogRepository {
     private const val ASSET_DB = "nightpage.db"
     private const val ASSET_CONSTELLATIONS = "constellations.json"
-    private const val DB_VERSION = 1
+    private const val DB_VERSION = 2
     private const val PREFS = "nightpage_prefs"
     private const val KEY_DB_VERSION = "catalog_db_version"
 
@@ -259,6 +259,19 @@ object CatalogRepository {
             }
             objects
         }
+
+    /** The Messier catalogue, M 1 to M 110, in catalogue order. */
+    suspend fun messierObjects(context: Context): List<DeepSky> = withContext(Dispatchers.IO) {
+        val db = open(context)
+        val objects = ArrayList<DeepSky>(112)
+        db.rawQuery(
+            "SELECT $DEEP_COLUMNS FROM deepsky WHERE messier IS NOT NULL ORDER BY messier",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) objects += cursor.toDeepSky()
+        }
+        objects
+    }
 
     suspend fun allDeepSky(context: Context): List<DeepSky> = withContext(Dispatchers.IO) {
         val db = open(context)

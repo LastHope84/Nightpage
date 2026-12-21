@@ -47,6 +47,29 @@ class CatalogTextTest {
     }
 
     @Test
+    fun labelsMessierCatalogueRows() {
+        val m31 = DeepSky(
+            1, "NGC 224", "G", 10.68, 41.27, "And", 177.83, 69.66, 35.0, 4.29, 3.44,
+            23.63, "Sb", 31, "Andromeda Galaxy", "", ""
+        )
+        assertEquals("M 31 · Andromeda Galaxy", CatalogText.messierTitle(m31))
+        assertEquals("M 31 · NGC 224", CatalogText.messierTitle(m31.copy(common = "")))
+        assertEquals(
+            "Galaxy · Andromeda · mag 3.44 · 178′ × 70′ · up 61° NE",
+            CatalogText.messierMeta(m31, "Andromeda", "up 61° NE")
+        )
+        val m40 = m31.copy(
+            id = 2, name = "Winnecke 4", type = "**", messier = 40,
+            common = "Winnecke 4", vMag = 8.4, majorArcmin = 0.85, minorArcmin = null
+        )
+        assertEquals("Double star", CatalogText.deepSkyTypeLabel("**"))
+        assertEquals("M 40 · Winnecke 4", CatalogText.messierTitle(m40))
+        val m40Meta = CatalogText.messierMeta(m40, "Ursa Major", null)
+        assertTrue(m40Meta.startsWith("Double star · Ursa Major · mag 8.40 · 0."))
+        assertTrue(!m40Meta.contains("below"))
+    }
+
+    @Test
     fun normalisesSearchQueries() {
         assertEquals("m31", CatalogText.normalizeSearch("M 31"))
         assertEquals("bootes", CatalogText.normalizeSearch("Boötes"))

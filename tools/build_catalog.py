@@ -326,19 +326,46 @@ def build_deep_sky(conn: sqlite3.Connection, conn_names: dict[str, dict[str, str
             else:
                 rows.extend(reader)
 
+    # Messier 40 is Winnecke 4, a double star OpenNGC does not carry (its
+    # double-star entries are not part of the atlas's deep-sky types). Added
+    # by hand so the Messier catalogue in the app has all 110 objects.
+    rows.append({
+        "Name": "Winnecke 4",
+        "Type": "**",
+        "RA": "12:22:12.4",
+        "Dec": "+58:04:58",
+        "Const": "UMa",
+        "MajAx": "0.85",
+        "MinAx": "",
+        "PosAng": "",
+        "B-Mag": "9.3",
+        "V-Mag": "8.4",
+        "SurfBr": "",
+        "Hubble": "",
+        "M": "40",
+        "Common names": "Winnecke 4",
+        "Identifiers": "",
+        "NED notes": "Double star; Messier took it for a nebula.",
+        "OpenNGC notes": "",
+    })
+
     count = 0
     for row in rows:
         obj_type = (row.get("Type") or "").strip()
-        if obj_type not in DEEP_SKY_TYPES:
+        raw_name = (row.get("Name") or "").strip()
+        if obj_type not in DEEP_SKY_TYPES and raw_name != "Winnecke 4":
             continue
         coords = parse_ra_dec(row.get("RA") or "", row.get("Dec") or "")
         if coords is None:
             continue
         ra, dec = coords
-        raw_name = (row.get("Name") or "").strip()
         name = deep_sky_display_name(raw_name)
         con = (row.get("Const") or "").strip()
         messier = integer(row.get("M") or "")
+        # OpenNGC leaves M102 unassigned ("This may be M102" on NGC 5866). The
+        # atlas follows the common identification: M102 is NGC 5866.
+        if raw_name == "NGC5866" and messier is None:
+            messier = 102
         common = (row.get("Common names") or "").strip()
         notes = "; ".join(
             part.strip() for part in (row.get("NED notes") or "", row.get("OpenNGC notes") or "")
@@ -478,6 +505,14 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     assert conn.execute("SELECT COUNT(*) FROM stars WHERE name='Polaris'").fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(*) FROM deepsky WHERE messier=31").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(*) FROM deepsky WHERE messier IS NOT NULL").fetchone()[0] == 110
+    assert conn.execute("SELECT COUNT(*) FROM deepsky WHERE messier=40").fetchone()[0] == 1
+    assert conn.execute(
+        "SELECT COUNT(*) FROM deepsky WHERE messier=102 AND name='NGC 5866'"
+    ).fetchone()[0] == 1
+    assert conn.execute(
+        "SELECT COUNT(*) FROM search WHERE term='m40' AND kind='deepsky'"
+    ).fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(*) FROM search WHERE term='m31' AND kind='deepsky'").fetchone()[0] == 1
     # Polaris (HIP 11767): RA 2h31m49s = 37.95°, Dec +89.26°.
     ra, dec, mag = conn.execute(

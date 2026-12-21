@@ -1,6 +1,8 @@
 package com.example.nightpage.atlas
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,7 @@ import com.example.nightpage.LocationChips
 import com.example.nightpage.astro.Astro
 import com.example.nightpage.astro.BodyDetail
 import com.example.nightpage.astro.Ephemeris
+import com.example.nightpage.astro.Equatorial
 import com.example.nightpage.astro.Observer
 import com.example.nightpage.astro.SolarBody
 import com.example.nightpage.catalog.CatalogRepository
@@ -349,6 +355,154 @@ fun FindSheet(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CatalogueSheet(
+    observer: Observer,
+    jd: Double,
+    constellations: Map<String, Constellation>,
+    onPick: (DeepSky) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val objects by produceState<List<DeepSky>?>(initialValue = null) {
+        value = CatalogRepository.messierObjects(context)
+    }
+    var group by remember { mutableStateOf<DeepSkyGroup?>(null) }
+    var upOnly by remember { mutableStateOf(false) }
+
+    // Where each object sits right now for this place: computed once per
+    // catalogue load, place or minute rather than on every row redraw.
+    val horizontalById = remember(objects, observer, jd) {
+        objects?.associate { obj ->
+            val ofDate = Precession.fromJ2000(Equatorial(obj.raDeg, obj.decDeg), jd)
+            obj.id to Astro.toHorizontal(ofDate, jd, observer.latitudeDeg, observer.longitudeDeg)
+        } ?: emptyMap()
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                "Catalogue",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "The Messier catalogue — 110 deep-sky highlights, offline. Tap one to find it on the chart.",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            val all = objects
+            if (all == null) {
+                Text(
+                    "Reading the catalogue…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+                Spacer(Modifier.height(24.dp))
+                return@Column
+            }
+            val filtered = all
+                .filter { obj ->
+                    (group == null || DeepSkyGroup.of(obj.type) == group) &&
+                        (!upOnly || (horizontalById[obj.id]?.altitudeDeg ?: -90.0) > 0.0)
+                }
+                .let { list ->
+                    if (upOnly) list.sortedByDescending { horizontalById[it.id]?.altitudeDeg ?: -90.0 }
+                    else list
+                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CataloguePill("All", group == null) { group = null }
+                DeepSkyGroup.entries.forEach { option ->
+                    CataloguePill(option.label, group == option) { group = option }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CataloguePill("Up now", upOnly) { upOnly = !upOnly }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "${filtered.size} of ${all.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            if (filtered.isEmpty()) {
+                Text(
+                    "Nothing in the Messier catalogue matches that right now.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
+                    itemsIndexed(filtered, key = { _, obj -> obj.id }) { _, obj ->
+                        val horizontal = horizontalById[obj.id]
+                        val altitudeText = horizontal?.let {
+                            if (it.altitudeDeg > 0.0) {
+                                "up ${it.altitudeDeg.roundToInt()}° ${horizontalDirection(it.azimuthDeg)}"
+                            } else {
+                                "below horizon"
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(obj) }
+                                .padding(vertical = 9.dp)
+                        ) {
+                            Text(
+                                CatalogText.messierTitle(obj),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurface
+                            )
+                            Text(
+                                CatalogText.messierMeta(
+                                    obj,
+                                    constellations[obj.con]?.name ?: obj.con,
+                                    altitudeText
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CataloguePill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        label,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (selected) colors.background else colors.onSurface,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) colors.onBackground else colors.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp)
+    )
 }
 
 private sealed interface InfoDetail {

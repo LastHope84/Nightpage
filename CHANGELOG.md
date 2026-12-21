@@ -3,6 +3,15 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.8]
+### Note
+- The catalogue gets a door: a Messier browser, opened from the little book icon beside Find in the atlas header. All 110 Messier objects are listed offline, filterable by type or by what is above the horizon right now, and tapping one finds it on the chart and opens its information panel.
+### Added
+- **Catalogue sheet (Messier M 1–M 110).** Each row shows the Messier number with its common name or NGC number, type, constellation, magnitude, apparent size and — for your place and the current moment — how high it is and in which direction, or that it is below the horizon. Type pills filter to galaxies, clusters, nebulae, planetary nebulae or other objects; the "Up now" pill keeps only what is above the horizon and orders it highest first.
+### Fixed
+- **M 40 and M 102 are now in the bundled catalogue.** OpenNGC does not list M 40 (Winnecke 4, a double star), and leaves M 102 unassigned; the catalogue builder now adds M 40 by hand and identifies M 102 as NGC 5866, so the Messier list has all 110 objects and searching "M 40" or "M 102" works. The bundled database is refreshed once after the update.
+### Tests
+- Messier row titles and metadata lines (including the double-star type label), and builder assertions that all 110 Messier objects are present and searchable.
 ## [0.4.7]
 ### Fixed
 - **Milky Way glow is smooth again — no more horizontal banding.** Drawing the glow as per-vertex-coloured triangles (`drawVertices`) was unreliable on device GPUs: first a hard cut, then alternating bright horizontal stripes after the strip workaround. The glow is now drawn as a dense hex-staggered field of soft overlapping tinted blobs sampled from the same brightness grid, blended with ordinary bitmap drawing. It looks the same — cool blue-white outer band, warmer toward the galactic centre — but renders identically on every device.

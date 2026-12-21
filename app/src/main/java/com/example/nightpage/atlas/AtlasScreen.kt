@@ -3,6 +3,7 @@ package com.example.nightpage
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,7 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.nightpage.astro.Astro
@@ -49,6 +59,7 @@ import com.example.nightpage.astro.SolarBody
 import com.example.nightpage.atlas.AtlasLayers
 import com.example.nightpage.atlas.AtlasLayersStore
 import com.example.nightpage.atlas.AtlasTarget
+import com.example.nightpage.atlas.CatalogueSheet
 import com.example.nightpage.atlas.ChartProjection
 import com.example.nightpage.atlas.ChartView
 import com.example.nightpage.atlas.ConstellationArt
@@ -109,6 +120,7 @@ fun AtlasScreen() {
     var showSettings by remember { mutableStateOf(false) }
     var showLayers by remember { mutableStateOf(false) }
     var showFind by remember { mutableStateOf(false) }
+    var showCatalogue by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(AtlasViewMode.HORIZON) }
     var layers by remember { mutableStateOf(AtlasLayersStore.load(context)) }
     var view by remember { mutableStateOf(ChartView(raDeg = 0.0, decDeg = 30.0, fovDeg = 90.0)) }
@@ -355,6 +367,12 @@ fun AtlasScreen() {
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
+                IconButton(
+                    onClick = { showCatalogue = true },
+                    modifier = Modifier.semantics { contentDescription = "Catalogue" }
+                ) {
+                    CatalogueBookIcon(tint = MaterialTheme.colorScheme.onBackground)
+                }
                 IconButton(onClick = { showLayers = true }) {
                     Icon(
                         Icons.Filled.List,
@@ -502,6 +520,21 @@ fun AtlasScreen() {
         )
     }
 
+    if (showCatalogue) {
+        CatalogueSheet(
+            observer = observer,
+            jd = jd,
+            constellations = constellationMap,
+            onPick = { obj ->
+                showCatalogue = false
+                selectFromSearch(
+                    SearchHit(SearchKind.DEEP_SKY, obj.id, CatalogText.deepSkyTitle(obj), obj.con)
+                )
+            },
+            onDismiss = { showCatalogue = false }
+        )
+    }
+
     selected?.let { target ->
         InfoSheet(
             target = target,
@@ -555,5 +588,37 @@ fun AtlasScreen() {
             locationMessage = null
             showCoordinates = false
         }
+    }
+}
+
+/** A small open-book glyph for the Catalogue button (Material icons core has none). */
+@Composable
+private fun CatalogueBookIcon(tint: Color) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val strokeWidth = 1.7.dp.toPx()
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val left = Path().apply {
+            moveTo(w * 0.50f, h * 0.26f)
+            cubicTo(w * 0.37f, h * 0.17f, w * 0.22f, h * 0.17f, w * 0.10f, h * 0.22f)
+            lineTo(w * 0.10f, h * 0.74f)
+            cubicTo(w * 0.22f, h * 0.69f, w * 0.37f, h * 0.69f, w * 0.50f, h * 0.78f)
+        }
+        val right = Path().apply {
+            moveTo(w * 0.50f, h * 0.26f)
+            cubicTo(w * 0.63f, h * 0.17f, w * 0.78f, h * 0.17f, w * 0.90f, h * 0.22f)
+            lineTo(w * 0.90f, h * 0.74f)
+            cubicTo(w * 0.78f, h * 0.69f, w * 0.63f, h * 0.69f, w * 0.50f, h * 0.78f)
+        }
+        drawPath(left, tint, style = stroke)
+        drawPath(right, tint, style = stroke)
+        drawLine(
+            tint,
+            Offset(w * 0.50f, h * 0.26f),
+            Offset(w * 0.50f, h * 0.78f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round
+        )
     }
 }

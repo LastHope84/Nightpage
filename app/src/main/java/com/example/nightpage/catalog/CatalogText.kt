@@ -218,6 +218,7 @@ object CatalogText {
         "SNR" -> "Supernova remnant"
         "EmN" -> "Emission nebula"
         "DrkN" -> "Dark nebula"
+        "**" -> "Double star"
         else -> "Deep-sky object"
     }
 
@@ -242,6 +243,25 @@ object CatalogText {
 
     fun deepSkyBestMagnitude(deepSky: DeepSky): Double? =
         deepSky.vMag ?: deepSky.bMag
+
+    /** Heading for a row in the Messier catalogue, e.g. "M 31 · Andromeda Galaxy". */
+    fun messierTitle(deepSky: DeepSky): String {
+        val number = deepSky.messier ?: return deepSkyTitle(deepSky)
+        val common = deepSkyPrimaryCommon(deepSky)
+        val second = common.ifBlank { if (deepSky.name != "M $number") deepSky.name else "" }
+        return if (second.isBlank()) "M $number" else "M $number · $second"
+    }
+
+    /** One quiet line under a Messier row: type, constellation, magnitude, size, altitude. */
+    fun messierMeta(deepSky: DeepSky, constellationName: String?, altitudeText: String?): String {
+        val parts = mutableListOf<String>()
+        parts += deepSkyTypeLabel(deepSky.type)
+        if (!constellationName.isNullOrBlank()) parts += constellationName
+        deepSkyBestMagnitude(deepSky)?.let { parts += "mag ${formatMagnitude(it)}" }
+        formatSize(deepSky.majorArcmin, deepSky.minorArcmin)?.let { parts += it }
+        if (!altitudeText.isNullOrBlank()) parts += altitudeText
+        return parts.joinToString(" · ")
+    }
 
     /** Search key: lowercase, accents folded, spaces and punctuation removed. */
     fun normalizeSearch(query: String): String {
