@@ -3,6 +3,15 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.3]
+### Note
+- Picture is no longer just one Earth photo: it now has a **NASA gallery** tab that pulls a random picture from NASA's public image library each time, with category pills and an "Another picture" button.
+### Added
+- **NASA gallery in the Picture module.** Uses the public NASA Image Library API (no key needed) to fetch a batch of pictures for the chosen category — Any, Earth, Nebulae, Galaxies, Planets, Moons or Missions — picks one at random, downloads a medium-size copy and shows its title, NASA centre, date, description and a link to its NASA page. "Any" draws from a mixed set of topics so every tap gives something different.
+- Pills switch between **Earth from L1** (the NASA EPIC daily full-disk Earth, unchanged) and **NASA gallery**; each source keeps its own last saved picture, so both still work offline.
+- Cached gallery metadata and image are stored beside the EPIC cache; the refresh button fetches another gallery picture when that tab is open.
+### Tests
+- Existing suite and release build pass.
 ## [0.5.2]
 ### Fixed
 - **Illustrated pages in the Catalogue now scroll.** Solar System, Lore, star, deep-sky and planet pages in the Catalogue sheet could run off the bottom of the screen with no way to reach their lower half. The sheet now opens fully expanded and the page content scrolls inside it.

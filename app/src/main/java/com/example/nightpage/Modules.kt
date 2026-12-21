@@ -49,7 +49,7 @@ object ModuleRegistry {
         SkyModule(
             id = "picture",
             title = "Picture",
-            summary = "One Picture: Earth from the NASA EPIC camera at the Sun–Earth L1 point.",
+            summary = "Pictures from NASA: today's Earth from the EPIC camera at the Sun–Earth L1 point, plus random finds from NASA's public image library.",
             defaultEnabled = true,
             icon = Icons.Filled.Favorite,
             screen = { OnePictureScreen() }
