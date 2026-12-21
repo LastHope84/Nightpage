@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.6]
+### Changed
+- **Bottom bar is bigger and evenly spaced.** Each tab now takes an equal fifth of the width (instead of bunching at the left), with larger 28 dp icons, slightly bigger labels and a roomier selected pill.
 ## [0.5.5]
 ### Changed
 - **All bottom-bar tabs fit now.** Aurora moved into **Tonight** as an Aurora card (Kp, sentence for your latitude, last-24-hours bars), and Launches and Near Earth merged into one **Events** module with pills at the top. The bar holds Atlas, Tonight, ISS, Picture and Events — all visible on the phone without sideways scrolling.
