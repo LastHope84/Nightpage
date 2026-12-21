@@ -1,5 +1,6 @@
 package com.example.nightpage.guide
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
