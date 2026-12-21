@@ -1,23 +1,20 @@
 package com.example.nightpage
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,15 +34,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.nightpage.astro.Observer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal data class KpSample(val timeTag: String, val kp: Double)
 
-/** Reads the NOAA SWPC planetary K-index JSON (header row + string rows). */
+/** Reads the NOAA SWPC planetary K-index JSON (object array or header+rows). */
 internal fun parseKpJson(raw: String): List<KpSample> = runCatching {
     val array = JSONArray(raw)
     val samples = ArrayList<KpSample>()
@@ -69,11 +68,11 @@ internal fun parseKpJson(raw: String): List<KpSample> = runCatching {
     samples
 }.getOrDefault(emptyList())
 
+/** The "Aurora" card inside Tonight: NOAA K-index, bars, and a guide for this latitude. */
 @Composable
-fun AuroraScreen(embedded: Boolean = false) {
+fun AuroraPanel(observer: Observer, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    var observer by remember { mutableStateOf(LocationStore.load(context) ?: CITIES[0]) }
     var samples by remember { mutableStateOf<List<KpSample>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -87,7 +86,9 @@ fun AuroraScreen(embedded: Boolean = false) {
         loading = true
         message = null
         try {
-            val raw = SkyNet.getText("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
+            val raw = withContext(Dispatchers.IO) {
+                SkyNet.getText("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
+            }
             val parsed = parseKpJson(raw)
             if (parsed.isEmpty()) throw java.io.IOException("Unexpected reply from NOAA")
             SkyCache.write(context, "aurora_kp.json", raw)
@@ -106,134 +107,116 @@ fun AuroraScreen(embedded: Boolean = false) {
     val current = samples.lastOrNull()
     val recent = samples.takeLast(8)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .let { if (embedded) it else it.statusBarsPadding() }
-            .navigationBarsPadding()
-            .padding(horizontal = 18.dp)
-            .padding(top = if (embedded) 8.dp else 18.dp, bottom = 28.dp)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                if (!embedded) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text(
                         "Aurora",
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
+                        color = colors.onSurface
+                    )
+                    Text(
+                        "Tonight's geomagnetic activity · NOAA K-index",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
                     )
                 }
-                Text(
-                    "Tonight's geomagnetic activity, from NOAA's planetary K-index.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+                IconButton(onClick = { refreshKey++ }, enabled = !loading) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = "Refresh aurora data",
+                        tint = if (loading) colors.onSurfaceVariant.copy(alpha = 0.4f) else colors.onSurfaceVariant
+                    )
+                }
             }
-            IconButton(onClick = { refreshKey++ }, enabled = !loading) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    contentDescription = "Refresh",
-                    tint = if (loading) colors.onSurfaceVariant else colors.onBackground
-                )
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text("For", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-        Spacer(Modifier.height(4.dp))
-        LocationChips(observer) { chosen ->
-            observer = chosen
-            LocationStore.save(context, chosen)
-        }
-        Spacer(Modifier.height(16.dp))
-        if (current == null) {
-            if (loading) {
-                Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colors.onBackground, strokeWidth = 2.dp)
+            if (current == null) {
+                if (loading) {
+                    Box(Modifier.fillMaxWidth().height(90.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = colors.onBackground, strokeWidth = 2.dp)
+                    }
+                } else {
+                    Text(
+                        "No K-index data yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
                 }
             } else {
                 Text(
-                    "No K-index data yet.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Kp ${String.format(Locale.ENGLISH, "%.1f", current.kp)}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface
+                )
+                Text(
+                    "Latest 3-hour reading, ${current.timeTag.replace('T', ' ').take(16)} UTC",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                val latitude = abs(observer.latitudeDeg)
+                val ovalLatitude = 67.0 - 3.0 * current.kp
+                val sentence = when {
+                    current.kp >= 7.5 ->
+                        "Strong geomagnetic storm — aurora may be visible far from the poles, low on the northern horizon from ${observer.name}, if the sky is dark and clear."
+                    latitude >= ovalLatitude ->
+                        "Aurora may be visible low on the northern horizon from ${observer.name} if the sky is dark and clear."
+                    else ->
+                        "Unlikely to reach ${observer.name}: at Kp ${String.format(Locale.ENGLISH, "%.1f", current.kp)} the aurora oval usually reaches about ${ovalLatitude.roundToInt()}° geomagnetic latitude, and ${observer.name} is at ${latitude.roundToInt()}°."
+                }
+                Text(sentence, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Last 24 hours · 3-hour Kp",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(70.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    recent.forEach { sample ->
+                        val heightDp = (5 + (sample.kp.coerceIn(0.0, 9.0) / 9.0) * 56.0).dp
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(heightDp)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                .background(if (sample.kp >= 5.0) colors.primary else colors.outlineVariant)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Scale: 0 quiet · 5 storm threshold · 9 extreme. A rule-of-thumb guide — clouds and local darkness matter too.",
+                    style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
             }
-        } else {
-            Text(
-                "Kp ${String.format(java.util.Locale.ENGLISH, "%.1f", current.kp)}",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface
-            )
-            Text(
-                "Latest 3-hour reading, ${current.timeTag.replace('T', ' ').take(16)} UTC",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant
-            )
-            Spacer(Modifier.height(12.dp))
-            val latitude = abs(observer.latitudeDeg)
-            val ovalLatitude = 67.0 - 3.0 * current.kp
-            val sentence = when {
-                current.kp >= 7.5 ->
-                    "Strong geomagnetic storm — aurora may be visible far from the poles, low on the northern horizon from ${observer.name}, if the sky is dark and clear."
-                latitude >= ovalLatitude ->
-                    "Aurora may be visible low on the northern horizon from ${observer.name} if the sky is dark and clear."
-                else ->
-                    "Unlikely to reach ${observer.name}: at Kp ${String.format(java.util.Locale.ENGLISH, "%.1f", current.kp)} the aurora oval usually reaches about ${ovalLatitude.roundToInt()}° geomagnetic latitude, and ${observer.name} is at ${latitude.roundToInt()}°."
+            if (loading && current != null) {
+                Spacer(Modifier.height(6.dp))
+                Text("Refreshing…", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
-            Text(sentence, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-            Spacer(Modifier.height(14.dp))
-            Text(
-                "Last 24 hours · 3-hour Kp",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().height(84.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                recent.forEach { sample ->
-                    val heightDp = (6 + (sample.kp.coerceIn(0.0, 9.0) / 9.0) * 66.0).dp
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(heightDp)
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(if (sample.kp >= 5.0) colors.primary else colors.outlineVariant)
-                    )
-                }
+            message?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
+                Spacer(Modifier.height(4.dp))
+                OutlinedButton(onClick = { refreshKey++ }, enabled = !loading) { Text("Try again") }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
-                "Scale: 0 quiet · 5 storm threshold · 9 extreme",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "The K-index is a rough, whole-planet measure; the rule-of-thumb latitude above is only a guide. Clouds and local darkness matter just as much.",
+                "Data: NOAA Space Weather Prediction Center · planetary K-index, updated every three hours.",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
         }
-        if (loading && current != null) {
-            Spacer(Modifier.height(8.dp))
-            Text("Refreshing…", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-        }
-        message?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { refreshKey++ }, enabled = !loading) { Text("Try again") }
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "Data: NOAA Space Weather Prediction Center · planetary K-index, updated every three hours.",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant
-        )
     }
 }

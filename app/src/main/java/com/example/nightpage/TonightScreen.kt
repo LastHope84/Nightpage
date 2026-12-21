@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -245,12 +247,17 @@ fun TonightScreen() {
                 Spacer(Modifier.height(12.dp))
                 SkyDome(snap)
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MoonCard(snap, Modifier.weight(1f))
-                    SunCard(snap, Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MoonCard(snap, Modifier.weight(1f).fillMaxHeight())
+                    SunCard(snap, Modifier.weight(1f).fillMaxHeight())
                 }
                 Spacer(Modifier.height(12.dp))
                 PlanetsCard(snap)
+                Spacer(Modifier.height(12.dp))
+                AuroraPanel(observer)
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "Computed on this device — the Sun, Moon and planets from Meeus and JPL elements. No network needed. ${observer.name}: " +

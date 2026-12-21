@@ -28,19 +28,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 private enum class EventTab(val label: String) {
-    AURORA("Aurora"),
     LAUNCHES("Launches"),
     NEAR_EARTH("Near Earth")
 }
 
 /**
- * One page for the small space-event modules: aurora, launches and near-Earth
- * objects. Merging them keeps every tab of the bottom bar visible on a phone.
+ * One page for launches and near-Earth objects, so every tab of the bottom bar
+ * stays visible on a phone. Aurora lives inside Tonight.
  */
 @Composable
 fun EventsScreen() {
     val colors = MaterialTheme.colorScheme
-    var tab by remember { mutableStateOf(EventTab.AURORA) }
+    var tab by remember { mutableStateOf(EventTab.LAUNCHES) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,7 +73,6 @@ fun EventsScreen() {
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                EventTab.AURORA -> AuroraScreen(embedded = true)
                 EventTab.LAUNCHES -> LaunchesScreen(embedded = true)
                 EventTab.NEAR_EARTH -> NearEarthScreen(embedded = true)
             }

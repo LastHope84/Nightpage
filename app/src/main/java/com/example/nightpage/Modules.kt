@@ -31,7 +31,7 @@ object ModuleRegistry {
         SkyModule(
             id = "tonight",
             title = "Tonight",
-            summary = "Planets, Moon phase, rise and set, and the darkness window for the chosen place.",
+            summary = "Planets, Moon phase, rise and set, the darkness window and tonight's aurora chance for the chosen place.",
             defaultEnabled = true,
             icon = Icons.Filled.Star,
             screen = { TonightScreen() }
@@ -55,7 +55,7 @@ object ModuleRegistry {
         SkyModule(
             id = "events",
             title = "Events",
-            summary = "Space weather, rocket launches and passing asteroids in one place: Aurora, Launches and Near Earth.",
+            summary = "Upcoming rocket launches and near-Earth asteroids in one place: Launches and Near Earth.",
             defaultEnabled = true,
             icon = Icons.Filled.Notifications,
             screen = { EventsScreen() }

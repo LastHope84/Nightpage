@@ -5,8 +5,10 @@ Notable changes to Nightpage, newest first. Versions follow `versionName` in
 
 ## [0.5.5]
 ### Changed
-- **All bottom-bar tabs fit now.** Aurora, Launches and Near Earth were merged into one **Events** module with three pills at the top (Aurora · Launches · Near Earth), so the bar holds Atlas, Tonight, ISS, Picture and Events — all visible on the phone without sideways scrolling. Each event page keeps its own refresh, location chips and cache.
-- Removed the separate Aurora, Launches and Near Earth entries from Settings → Modules; the **Events** switch now controls all three.
+- **All bottom-bar tabs fit now.** Aurora moved into **Tonight** as an Aurora card (Kp, sentence for your latitude, last-24-hours bars), and Launches and Near Earth merged into one **Events** module with pills at the top. The bar holds Atlas, Tonight, ISS, Picture and Events — all visible on the phone without sideways scrolling.
+- Removed the separate Aurora, Launches and Near Earth entries from Settings → Modules; the Tonight switch covers Aurora and the Events switch covers Launches and Near Earth.
+### Fixed
+- **Moon and Sun cards are now the same height.** The two cards in Tonight had different heights because their contents differ; they now stretch to match the taller one.
 ### Tests
 - Existing suite and release build pass.
 ## [0.5.4]
