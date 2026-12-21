@@ -3,6 +3,16 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [1.0.0]
+### Note
+- **Nightpage 1.0.0 — the first stable release.** The full pocket sky: an offline atlas you can drag, zoom, search and read; a Messier catalogue and an illustrated Solar System with its satellites; and the small almanac modules around it. Everything computed on the phone is computed on the phone, and the catalogues, lore and pictures all ship in the APK.
+### Highlights
+- **Atlas** — Horizon dome with drag and pinch, zoomable Sky Area chart, Milky Way glow, constellation artwork, deep-sky glows, live Sun/Moon/planets, Find, info panels with "About" lore, and a Catalogue sheet with Messier (M 1–M 110), Lore (all 88 constellations, bright stars, deep sky, asterisms) and Solar System (planets, moons, facts and pictures).
+- **Tonight** — the calm what's-up card: sky dome, Moon phase and rise/set, planets, Sun times, darkness window, and an Aurora panel with NOAA's K-index and a latitude guide.
+- **ISS** — current position and visible passes for your place over 48 hours from CelesTrak elements, computed on the device.
+- **Picture** — NASA EPIC's latest Earth from L1, plus a random NASA Image Library gallery with categories.
+- **Events** — upcoming launches and near-Earth close approaches, together in one tab.
+- **Shared** — places, themes (light/dark/OLED), layer and module switches, daily update check, and credits in Settings.
 ## [0.5.6]
 ### Changed
 - **Bottom bar is bigger and evenly spaced.** Each tab now takes an equal fifth of the width (instead of bunching at the left), with larger 28 dp icons, slightly bigger labels and a roomier selected pill.
