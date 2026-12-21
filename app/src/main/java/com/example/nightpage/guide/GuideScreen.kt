@@ -59,13 +59,18 @@ private sealed interface GuidePicture {
     data class Art(val file: String) : GuidePicture
 }
 
+private data class GuideMoon(
+    val moon: SolarMoon,
+    val picture: GuidePicture?
+)
+
 private data class GuidePage(
     val key: String,
     val title: String,
     val subtitle: String,
     val text: String,
     val facts: List<SolarFact> = emptyList(),
-    val moons: List<SolarMoon> = emptyList(),
+    val moons: List<GuideMoon> = emptyList(),
     val picture: GuidePicture? = null
 )
 
@@ -186,7 +191,9 @@ private fun buildChapters(
             subtitle = if (body.subtitle.isBlank()) body.kind else "${body.kind} · ${body.subtitle}",
             text = body.text,
             facts = body.facts,
-            moons = body.moons,
+            moons = body.moons.map { moon ->
+                GuideMoon(moon, images[moon.imageKey]?.let { GuidePicture.Nasa(it) })
+            },
             picture = images[body.imageKey]?.let { GuidePicture.Nasa(it) }
         )
     }
@@ -283,10 +290,10 @@ private fun pageMatches(page: GuidePage, normalizedQuery: String): Boolean {
         append(page.subtitle).append(' ')
         append(page.text).append(' ')
         page.facts.forEach { append(it.label).append(' ').append(it.value).append(' ') }
-        page.moons.forEach { moon ->
-            append(moon.name).append(' ')
-            moon.facts.forEach { append(it.label).append(' ').append(it.value).append(' ') }
-            append(moon.text).append(' ')
+        page.moons.forEach { entry ->
+            append(entry.moon.name).append(' ')
+            entry.moon.facts.forEach { append(it.label).append(' ').append(it.value).append(' ') }
+            append(entry.moon.text).append(' ')
         }
     }
     return CatalogText.normalizeSearch(haystack).contains(normalizedQuery)
@@ -567,8 +574,21 @@ private fun GuidePageView(
                 color = colors.onSurface
             )
             Spacer(Modifier.height(4.dp))
-            page.moons.forEach { moon ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            page.moons.forEach { entry ->
+                val moon = entry.moon
+                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                    entry.picture?.let { moonPicture ->
+                        GuidePictureView(moonPicture, Modifier.fillMaxWidth().height(150.dp))
+                        Spacer(Modifier.height(6.dp))
+                        if (moonPicture is GuidePicture.Nasa) {
+                            Text(
+                                "Picture: ${moonPicture.image.credit} · ${moonPicture.image.license}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
                     Text(
                         moon.name,
                         style = MaterialTheme.typography.titleSmall,
@@ -620,23 +640,15 @@ private fun GuidePictureView(picture: GuidePicture, modifier: Modifier = Modifie
         }
     }
     val decoded = bitmap ?: return
-    when (picture) {
-        is GuidePicture.Art -> Box(
-            modifier = modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF050912)),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                bitmap = decoded.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().padding(14.dp)
-            )
-        }
-        is GuidePicture.Nasa -> Image(
+    Box(
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF050912)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
             bitmap = decoded.asImageBitmap(),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier.clip(RoundedCornerShape(18.dp))
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize().padding(if (picture is GuidePicture.Art) 14.dp else 4.dp)
         )
     }
 }

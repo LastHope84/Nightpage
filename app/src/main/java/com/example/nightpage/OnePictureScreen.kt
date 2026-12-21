@@ -60,18 +60,25 @@ data class EpicPicture(
 internal fun parseEpicJson(raw: String): EpicPicture? = runCatching {
     val array = JSONArray(raw)
     if (array.length() == 0) return@runCatching null
-    val item = array.getJSONObject(0)
-    val date = item.optString("date", "")
-    val image = item.optString("image", "")
-    if (date.length < 10 || image.isBlank()) return@runCatching null
-    val ymd = date.substring(0, 10).split("-")
-    if (ymd.size != 3) return@runCatching null
-    EpicPicture(
-        dateUtc = date,
-        imageName = image,
-        imageUrl = "https://epic.gsfc.nasa.gov/archive/natural/${ymd[0]}/${ymd[1]}/${ymd[2]}/jpg/$image.jpg",
-        caption = item.optString("caption", "")
-    )
+    // EPIC's list is not sorted; the newest picture is the one with the
+    // latest date string.
+    var best: EpicPicture? = null
+    for (i in 0 until array.length()) {
+        val item = array.optJSONObject(i) ?: continue
+        val date = item.optString("date", "")
+        val image = item.optString("image", "")
+        if (date.length < 10 || image.isBlank()) continue
+        val ymd = date.substring(0, 10).split("-")
+        if (ymd.size != 3) continue
+        val candidate = EpicPicture(
+            dateUtc = date,
+            imageName = image,
+            imageUrl = "https://epic.gsfc.nasa.gov/archive/natural/${ymd[0]}/${ymd[1]}/${ymd[2]}/jpg/$image.jpg",
+            caption = item.optString("caption", "")
+        )
+        if (best == null || candidate.dateUtc > best.dateUtc) best = candidate
+    }
+    best
 }.getOrNull()
 
 private val EPIC_DATE_IN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)

@@ -50,6 +50,15 @@ internal fun parseKpJson(raw: String): List<KpSample> = runCatching {
     val array = JSONArray(raw)
     val samples = ArrayList<KpSample>()
     for (i in 0 until array.length()) {
+        val item = array.optJSONObject(i)
+        if (item != null) {
+            // Current NOAA format: an array of objects.
+            val time = item.optString("time_tag", "")
+            val kp = item.opt("Kp")?.toString()?.toDoubleOrNull()
+            if (time.isNotBlank() && kp != null) samples += KpSample(time, kp)
+            continue
+        }
+        // Older format: a header row and arrays of strings.
         val row = array.optJSONArray(i) ?: continue
         if (row.length() < 2) continue
         val time = row.optString(0, "")
@@ -78,9 +87,7 @@ fun AuroraScreen() {
         loading = true
         message = null
         try {
-            val raw = SkyCache.let {
-                SkyNet.getText("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
-            }
+            val raw = SkyNet.getText("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
             val parsed = parseKpJson(raw)
             if (parsed.isEmpty()) throw java.io.IOException("Unexpected reply from NOAA")
             SkyCache.write(context, "aurora_kp.json", raw)
@@ -158,7 +165,7 @@ fun AuroraScreen() {
                 color = colors.onSurface
             )
             Text(
-                "Latest 3-hour reading, ${current.timeTag.take(16)} UTC",
+                "Latest 3-hour reading, ${current.timeTag.replace('T', ' ').take(16)} UTC",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )

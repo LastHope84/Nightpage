@@ -10,6 +10,7 @@ data class SolarFact(val label: String, val value: String)
 
 data class SolarMoon(
     val name: String,
+    val imageKey: String,
     val facts: List<SolarFact>,
     val text: String
 )
@@ -68,6 +69,7 @@ object SolarSystemStore {
                 val moon = moonArray.getJSONObject(j)
                 moons += SolarMoon(
                     name = moon.optString("name", ""),
+                    imageKey = moon.optString("imageKey", ""),
                     facts = parseFacts(moon.optJSONArray("facts")),
                     text = moon.optString("text", "")
                 )

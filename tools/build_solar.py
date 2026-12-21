@@ -23,6 +23,7 @@ OUT_PATH = ASSETS / "solarsystem.json"
 def moon(name: str, diameter: str, distance: str, period: str, text: str) -> dict:
     return {
         "name": name,
+        "imageKey": name.lower(),
         "facts": [
             ["Diameter", diameter],
             ["Distance from planet", distance],

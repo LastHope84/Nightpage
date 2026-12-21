@@ -239,7 +239,10 @@ fun IssScreen() {
             Spacer(Modifier.height(10.dp))
             Text(
                 "Computed ${skyTimeText(computedAt)} from the latest published orbit elements" +
-                    (tle?.let { " (epoch ${String.format(Locale.ENGLISH, "%.1f", it.epochJd)} JD)" } ?: "") +
+                    (tle?.let {
+                        val epochMillis = ((it.epochJd - 2440587.5) * 86_400_000.0).toLong()
+                        " (elements from ${skyTimeText(epochMillis)})"
+                    } ?: "") +
                     ". Times are approximate to a minute or two.",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
