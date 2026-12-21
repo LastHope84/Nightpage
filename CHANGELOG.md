@@ -3,6 +3,15 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.1]
+### Note
+- The Guide is no longer a separate bottom-bar tab: it has moved inside the Atlas, where it belongs. The Catalogue sheet now has a third tab, **Solar System**, and the Lore rows open the illustrated pages with pictures and moon notes.
+### Changed
+- **Catalogue → Solar System.** Lists the Sun, planets, our Moon and Pluto; tapping a page opens its picture, facts, about paragraph and satellites (with each moon's picture, facts and paragraph) right inside the sheet. Sun, Moon and planets carry a "Show on chart" button.
+- **Lore rows open illustrated pages.** Tapping a constellation, star, deep-sky object, asterism or planet in the Lore tab now shows its illustrated page first — picture with credit, facts where they exist, text and moons — with a "Show on chart" button to jump to it in the atlas and open its information panel.
+- Removed the Guide module from the bottom bar; the bar now holds Atlas, Tonight, ISS, Picture, Aurora, Launches and Near Earth (still scrollable, still switchable in Settings → Modules).
+### Tests
+- The full suite and release build pass unchanged; the Guide content is now loaded through a shared `GuideStore` used by the Catalogue.
 ## [0.5.0]
 ### Note
 - A big one: a browsable **Guide** (the text + pictures lore atlas), a fuller **Solar System with its satellites**, and the first real almanac modules — **One Picture**, **ISS**, **Aurora**, **Launches** and **Near Earth** — all reachable from a scrollable bar at the bottom.

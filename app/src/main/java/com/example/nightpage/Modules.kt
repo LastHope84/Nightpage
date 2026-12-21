@@ -3,7 +3,6 @@ package com.example.nightpage
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
@@ -11,7 +10,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.nightpage.guide.GuideScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -39,14 +37,6 @@ object ModuleRegistry {
             defaultEnabled = true,
             icon = Icons.Filled.Star,
             screen = { TonightScreen() }
-        ),
-        SkyModule(
-            id = "guide",
-            title = "Guide",
-            summary = "An illustrated, offline book of the sky: Solar System and moons, constellations, deep sky, stars and asterisms.",
-            defaultEnabled = true,
-            icon = Icons.Filled.List,
-            screen = { GuideScreen() }
         ),
         SkyModule(
             id = "iss",

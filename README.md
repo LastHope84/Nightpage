@@ -17,10 +17,10 @@ The plan — the atlas, the catalogues, the module contract and the phases — i
 **The atlas, the Guide and the almanac modules.** The core is the offline atlas:
 Horizon dome and Sky Area chart, drag and zoom, layers, Find, an information panel
 with object lore, a Messier catalogue browser and a zoomable Milky Way with
-constellation artwork. Beside it, the Guide is an illustrated offline book of the
-Solar System (with its satellites), constellations, deep sky, bright stars and
-asterisms. The optional modules are Tonight, One Picture (NASA EPIC), ISS passes,
-Aurora, Launches and Near Earth.
+constellation artwork. Inside the Catalogue, Solar System and Lore open illustrated
+offline pages for the planets and their satellites, constellations, deep sky, bright
+stars and asterisms. The optional modules are Tonight, One Picture (NASA EPIC), ISS
+passes, Aurora, Launches and Near Earth.
 
 ## Building
 

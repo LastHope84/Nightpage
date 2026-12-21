@@ -61,6 +61,11 @@ import com.example.nightpage.catalog.Star
 import com.example.nightpage.catalog.StarLore
 import com.example.nightpage.catalog.SolarLore
 import com.example.nightpage.catalog.Asterism
+import com.example.nightpage.guide.GuideCatalog
+import com.example.nightpage.guide.GuidePage
+import com.example.nightpage.guide.GuidePageContent
+import com.example.nightpage.guide.GuideStore
+import com.example.nightpage.guide.guidePageMatches
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -365,7 +370,8 @@ fun FindSheet(
 
 private enum class CatalogueSection(val label: String) {
     MESSIER("Messier"),
-    LORE("Lore")
+    LORE("Lore"),
+    SOLAR("Solar System")
 }
 
 private enum class LoreCategory(val label: String) {
@@ -376,14 +382,12 @@ private enum class LoreCategory(val label: String) {
     SOLAR("Solar system")
 }
 
-private data class LoreDetail(
-    val title: String,
-    val subtitle: String,
-    val text: String,
-    val raDeg: Double,
-    val decDeg: Double,
-    val fovDeg: Double
-)
+private sealed interface ChartAction {
+    data class Sky(val raDeg: Double, val decDeg: Double, val fovDeg: Double) : ChartAction
+    data class StarName(val name: String) : ChartAction
+    data class DeepSkyObject(val deepSky: DeepSky) : ChartAction
+    data class SolarBodyAction(val body: SolarBody) : ChartAction
+}
 
 private sealed interface LoreListEntry {
     val key: String
@@ -464,13 +468,17 @@ fun CatalogueSheet(
     var upOnly by remember { mutableStateOf(false) }
     var loreCategory by remember { mutableStateOf<LoreCategory?>(null) }
     var query by remember { mutableStateOf("") }
-    var detail by remember { mutableStateOf<LoreDetail?>(null) }
+    var detailPage by remember { mutableStateOf<GuidePage?>(null) }
+    var detailAction by remember { mutableStateOf<ChartAction?>(null) }
 
     val objects by produceState<List<DeepSky>?>(initialValue = null) {
         value = CatalogRepository.messierObjects(context)
     }
     val lore by produceState<LoreCatalog?>(initialValue = null) {
         value = LoreStore.load(context)
+    }
+    val guide by produceState<GuideCatalog?>(initialValue = null) {
+        value = GuideStore.load(context)
     }
 
     // Where each object sits right now for this place: computed once per
@@ -527,32 +535,39 @@ fun CatalogueSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
-            val activeDetail = detail
-            if (activeDetail != null) {
+            val activePage = detailPage
+            if (activePage != null) {
                 Text(
                     "← Back to catalogue",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.primary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable { detail = null }
+                        .clickable {
+                            detailPage = null
+                            detailAction = null
+                        }
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 )
                 Spacer(Modifier.height(4.dp))
-                SheetTitle(activeDetail.title, activeDetail.subtitle)
-                Text(
-                    activeDetail.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurface
-                )
-                Spacer(Modifier.height(14.dp))
-                OutlinedButton(
-                    onClick = {
-                        detail = null
-                        onShowSky(activeDetail.raDeg, activeDetail.decDeg, activeDetail.fovDeg)
+                GuidePageContent(activePage)
+                val action = detailAction
+                if (action != null) {
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = {
+                            detailPage = null
+                            detailAction = null
+                            when (action) {
+                                is ChartAction.Sky -> onShowSky(action.raDeg, action.decDeg, action.fovDeg)
+                                is ChartAction.StarName -> onPickStar(action.name)
+                                is ChartAction.DeepSkyObject -> onPick(action.deepSky)
+                                is ChartAction.SolarBodyAction -> onPickBody(action.body)
+                            }
+                        }
+                    ) {
+                        Text("Show on chart")
                     }
-                ) {
-                    Text("Show on chart")
                 }
                 Spacer(Modifier.height(24.dp))
                 return@Column
@@ -571,8 +586,11 @@ fun CatalogueSheet(
                 singleLine = true,
                 placeholder = {
                     Text(
-                        if (section == CatalogueSection.MESSIER) "Search Messier number or name…"
-                        else "Search lore — Orion, galaxy, myth…"
+                        when (section) {
+                            CatalogueSection.MESSIER -> "Search Messier number or name…"
+                            CatalogueSection.LORE -> "Search lore — Orion, galaxy, myth…"
+                            CatalogueSection.SOLAR -> "Search planets, moons, facts…"
+                        }
                     )
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -590,10 +608,13 @@ fun CatalogueSheet(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (section == CatalogueSection.MESSIER) {
-                    "The Messier catalogue — 110 deep-sky highlights, offline. Tap one to find it on the chart."
-                } else {
-                    "Words for constellations, bright stars, deep-sky objects, asterisms and the planets."
+                when (section) {
+                    CatalogueSection.MESSIER ->
+                        "The Messier catalogue — 110 deep-sky highlights, offline. Tap one to find it on the chart."
+                    CatalogueSection.LORE ->
+                        "Words for constellations, bright stars, deep-sky objects, asterisms and the planets."
+                    CatalogueSection.SOLAR ->
+                        "The Sun, the planets, our Moon and their satellites — facts, pictures and moon notes."
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
@@ -757,32 +778,68 @@ fun CatalogueSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
+                                            val activeGuide = guide
                                             when (entry) {
                                                 is LoreListEntry.AsterismEntry -> {
-                                                    detail = LoreDetail(
-                                                        title = entry.asterism.name,
-                                                        subtitle = "Asterism · in ${entry.conName}",
-                                                        text = entry.asterism.text,
-                                                        raDeg = entry.asterism.raDeg,
-                                                        decDeg = entry.asterism.decDeg,
-                                                        fovDeg = entry.asterism.fovDeg
+                                                    detailPage = activeGuide?.page("asterism-${entry.asterism.id}")
+                                                        ?: GuidePage(
+                                                            key = "asterism-${entry.asterism.id}",
+                                                            title = entry.asterism.name,
+                                                            subtitle = "Asterism · in ${entry.conName}",
+                                                            text = entry.asterism.text
+                                                        )
+                                                    detailAction = ChartAction.Sky(
+                                                        entry.asterism.raDeg,
+                                                        entry.asterism.decDeg,
+                                                        entry.asterism.fovDeg
                                                     )
                                                 }
-                                                is LoreListEntry.StarEntry -> onPickStar(entry.lore.name)
-                                                is LoreListEntry.DeepSkyEntry -> entry.deepSky?.let { onPick(it) }
+                                                is LoreListEntry.StarEntry -> {
+                                                    detailPage = activeGuide?.page("star-${entry.lore.name}")
+                                                        ?: GuidePage(
+                                                            key = "star-${entry.lore.name}",
+                                                            title = entry.lore.name,
+                                                            subtitle = "Star",
+                                                            text = entry.lore.text
+                                                        )
+                                                    detailAction = ChartAction.StarName(entry.lore.name)
+                                                }
+                                                is LoreListEntry.DeepSkyEntry -> {
+                                                    val deepSky = entry.deepSky
+                                                    detailPage = activeGuide?.page("deepsky-${entry.lore.key}")
+                                                        ?: GuidePage(
+                                                            key = "deepsky-${entry.lore.key}",
+                                                            title = deepSky?.let { CatalogText.messierTitle(it) } ?: entry.lore.key,
+                                                            subtitle = "Deep sky",
+                                                            text = entry.lore.text
+                                                        )
+                                                    detailAction = deepSky?.let { ChartAction.DeepSkyObject(it) }
+                                                }
                                                 is LoreListEntry.ConstellationEntry -> {
-                                                    detail = LoreDetail(
-                                                        title = entry.constellation.name,
-                                                        subtitle = "Constellation · ${entry.constellation.abbr}",
-                                                        text = entry.text,
-                                                        raDeg = entry.constellation.labelRaDeg,
-                                                        decDeg = entry.constellation.labelDecDeg,
-                                                        fovDeg = 70.0
+                                                    detailPage = activeGuide?.page("con-${entry.constellation.abbr}")
+                                                        ?: GuidePage(
+                                                            key = "con-${entry.constellation.abbr}",
+                                                            title = entry.constellation.name,
+                                                            subtitle = "Constellation · ${entry.constellation.abbr}",
+                                                            text = entry.text
+                                                        )
+                                                    detailAction = ChartAction.Sky(
+                                                        entry.constellation.labelRaDeg,
+                                                        entry.constellation.labelDecDeg,
+                                                        70.0
                                                     )
                                                 }
                                                 is LoreListEntry.SolarEntry -> {
+                                                    detailPage = activeGuide?.page(
+                                                        "solar-${entry.lore.name.lowercase(Locale.ENGLISH)}"
+                                                    ) ?: GuidePage(
+                                                        key = "solar-${entry.lore.name.lowercase(Locale.ENGLISH)}",
+                                                        title = entry.lore.name,
+                                                        subtitle = "Solar system",
+                                                        text = entry.lore.text
+                                                    )
                                                     val body = Ephemeris.BODIES.firstOrNull { it.label == entry.lore.name }
-                                                    body?.let { onPickBody(it) }
+                                                    detailAction = body?.let { ChartAction.SolarBodyAction(it) }
                                                 }
                                             }
                                         }
@@ -802,6 +859,64 @@ fun CatalogueSheet(
                                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
                             }
                         }
+                        }
+                    }
+                }
+                CatalogueSection.SOLAR -> {
+                    val catalog = guide
+                    if (catalog == null) {
+                        Text(
+                            "Reading the Solar System…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(24.dp))
+                    } else {
+                        val normalizedQuery = CatalogText.normalizeSearch(query.trim())
+                        val solarPages = catalog.solarPages()
+                        val shownPages = if (normalizedQuery.isEmpty()) solarPages
+                        else solarPages.filter { guidePageMatches(it, normalizedQuery) }
+                        Text(
+                            if (query.isBlank()) "${solarPages.size} pages"
+                            else "${shownPages.size} of ${solarPages.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        if (shownPages.isEmpty()) {
+                            Text(
+                                "Nothing in the Solar System matches \"${query.trim()}\".",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
+                                itemsIndexed(shownPages, key = { _, page -> page.key }) { _, page ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                detailPage = page
+                                                detailAction = Ephemeris.BODIES
+                                                    .firstOrNull { it.label == page.title }
+                                                    ?.let { ChartAction.SolarBodyAction(it) }
+                                            }
+                                            .padding(vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            page.title,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.onSurface
+                                        )
+                                        Text(
+                                            page.subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                                }
+                            }
                         }
                     }
                 }
