@@ -70,7 +70,7 @@ internal fun parseKpJson(raw: String): List<KpSample> = runCatching {
 }.getOrDefault(emptyList())
 
 @Composable
-fun AuroraScreen() {
+fun AuroraScreen(embedded: Boolean = false) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var observer by remember { mutableStateOf(LocationStore.load(context) ?: CITIES[0]) }
@@ -110,19 +110,21 @@ fun AuroraScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
+            .let { if (embedded) it else it.statusBarsPadding() }
             .navigationBarsPadding()
             .padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 28.dp)
+            .padding(top = if (embedded) 8.dp else 18.dp, bottom = 28.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "Aurora",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+                if (!embedded) {
+                    Text(
+                        "Aurora",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                }
                 Text(
                     "Tonight's geomagnetic activity, from NOAA's planetary K-index.",
                     style = MaterialTheme.typography.bodySmall,

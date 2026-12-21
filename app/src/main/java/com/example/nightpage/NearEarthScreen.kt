@@ -98,7 +98,7 @@ private fun sizeText(meters: Double?): String? {
 }
 
 @Composable
-fun NearEarthScreen() {
+fun NearEarthScreen(embedded: Boolean = false) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var approaches by remember { mutableStateOf<List<CloseApproach>>(emptyList()) }
@@ -142,19 +142,21 @@ fun NearEarthScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
+            .let { if (embedded) it else it.statusBarsPadding() }
             .navigationBarsPadding()
             .padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 28.dp)
+            .padding(top = if (embedded) 8.dp else 18.dp, bottom = 28.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "Near Earth",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+                if (!embedded) {
+                    Text(
+                        "Near Earth",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                }
                 Text(
                     "Close approaches in the next seven days — calm, not a doom feed.",
                     style = MaterialTheme.typography.bodySmall,

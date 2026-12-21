@@ -94,7 +94,7 @@ private fun launchCountdownText(net: String, nowMillis: Long): String? = runCatc
 }.getOrNull()
 
 @Composable
-fun LaunchesScreen() {
+fun LaunchesScreen(embedded: Boolean = false) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val zone = remember { ZoneId.systemDefault() }
@@ -140,19 +140,21 @@ fun LaunchesScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
+            .let { if (embedded) it else it.statusBarsPadding() }
             .navigationBarsPadding()
             .padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 28.dp)
+            .padding(top = if (embedded) 8.dp else 18.dp, bottom = 28.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "Launches",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+                if (!embedded) {
+                    Text(
+                        "Launches",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                }
                 Text(
                     "The next few rocket launches, in your local time.",
                     style = MaterialTheme.typography.bodySmall,

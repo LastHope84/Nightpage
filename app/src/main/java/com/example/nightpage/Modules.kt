@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,28 +53,12 @@ object ModuleRegistry {
             screen = { OnePictureScreen() }
         ),
         SkyModule(
-            id = "aurora",
-            title = "Aurora",
-            summary = "Tonight's geomagnetic activity from NOAA's planetary K-index, with a plain-language guide for your latitude.",
+            id = "events",
+            title = "Events",
+            summary = "Space weather, rocket launches and passing asteroids in one place: Aurora, Launches and Near Earth.",
             defaultEnabled = true,
             icon = Icons.Filled.Notifications,
-            screen = { AuroraScreen() }
-        ),
-        SkyModule(
-            id = "launches",
-            title = "Launches",
-            summary = "The next few rocket launches, in local time, with provider and pad.",
-            defaultEnabled = true,
-            icon = Icons.Filled.PlayArrow,
-            screen = { LaunchesScreen() }
-        ),
-        SkyModule(
-            id = "near_earth",
-            title = "Near Earth",
-            summary = "Asteroids passing near Earth in the next seven days, written calmly.",
-            defaultEnabled = true,
-            icon = Icons.Filled.Warning,
-            screen = { NearEarthScreen() }
+            screen = { EventsScreen() }
         )
     )
 }

@@ -115,7 +115,7 @@ private fun BottomTab(label: String, icon: ImageVector, selected: Boolean, onCli
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.surfaceVariant else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Icon(
             icon,

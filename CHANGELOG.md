@@ -3,6 +3,12 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.5]
+### Changed
+- **All bottom-bar tabs fit now.** Aurora, Launches and Near Earth were merged into one **Events** module with three pills at the top (Aurora · Launches · Near Earth), so the bar holds Atlas, Tonight, ISS, Picture and Events — all visible on the phone without sideways scrolling. Each event page keeps its own refresh, location chips and cache.
+- Removed the separate Aurora, Launches and Near Earth entries from Settings → Modules; the **Events** switch now controls all three.
+### Tests
+- Existing suite and release build pass.
 ## [0.5.4]
 ### Fixed
 - **Earth from L1 explains when NASA's archive is behind.** The EPIC camera's newest published image can be a few days old (a few days' gap in NASA's archive is normal). The card now says "Latest available from NASA · <date>" and adds a note when the newest image is more than a day and a half old, so it is clear the app is showing the freshest picture NASA has released rather than a stale cache.
