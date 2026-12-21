@@ -52,9 +52,15 @@ import com.example.nightpage.catalog.CatalogText
 import com.example.nightpage.catalog.Constellation
 import com.example.nightpage.catalog.DeepSky
 import com.example.nightpage.catalog.DeepSkyGroup
+import com.example.nightpage.catalog.DeepSkyLore
+import com.example.nightpage.catalog.LoreCatalog
+import com.example.nightpage.catalog.LoreStore
 import com.example.nightpage.catalog.SearchHit
 import com.example.nightpage.catalog.SearchKind
 import com.example.nightpage.catalog.Star
+import com.example.nightpage.catalog.StarLore
+import com.example.nightpage.catalog.SolarLore
+import com.example.nightpage.catalog.Asterism
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -357,6 +363,58 @@ fun FindSheet(
     }
 }
 
+private enum class CatalogueSection(val label: String) {
+    MESSIER("Messier"),
+    LORE("Lore")
+}
+
+private enum class LoreCategory(val label: String) {
+    ASTERISMS("Asterisms"),
+    STARS("Stars"),
+    DEEP_SKY("Deep sky"),
+    CONSTELLATIONS("Constellations"),
+    SOLAR("Solar system")
+}
+
+private data class LoreDetail(
+    val title: String,
+    val subtitle: String,
+    val text: String,
+    val raDeg: Double,
+    val decDeg: Double,
+    val fovDeg: Double
+)
+
+private sealed interface LoreListEntry {
+    val key: String
+    val category: LoreCategory
+
+    data class AsterismEntry(val asterism: Asterism, val conName: String) : LoreListEntry {
+        override val key: String get() = "asterism-${asterism.id}"
+        override val category: LoreCategory get() = LoreCategory.ASTERISMS
+    }
+
+    data class StarEntry(val lore: StarLore) : LoreListEntry {
+        override val key: String get() = "star-${lore.name}"
+        override val category: LoreCategory get() = LoreCategory.STARS
+    }
+
+    data class DeepSkyEntry(val lore: DeepSkyLore, val deepSky: DeepSky?) : LoreListEntry {
+        override val key: String get() = "deepsky-${lore.key}"
+        override val category: LoreCategory get() = LoreCategory.DEEP_SKY
+    }
+
+    data class ConstellationEntry(val constellation: Constellation, val text: String) : LoreListEntry {
+        override val key: String get() = "constellation-${constellation.abbr}"
+        override val category: LoreCategory get() = LoreCategory.CONSTELLATIONS
+    }
+
+    data class SolarEntry(val lore: SolarLore) : LoreListEntry {
+        override val key: String get() = "solar-${lore.name}"
+        override val category: LoreCategory get() = LoreCategory.SOLAR
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogueSheet(
@@ -364,15 +422,25 @@ fun CatalogueSheet(
     jd: Double,
     constellations: Map<String, Constellation>,
     onPick: (DeepSky) -> Unit,
+    onPickStar: (String) -> Unit,
+    onPickBody: (SolarBody) -> Unit,
+    onShowSky: (Double, Double, Double) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    var section by remember { mutableStateOf(CatalogueSection.MESSIER) }
+    var group by remember { mutableStateOf<DeepSkyGroup?>(null) }
+    var upOnly by remember { mutableStateOf(false) }
+    var loreCategory by remember { mutableStateOf<LoreCategory?>(null) }
+    var detail by remember { mutableStateOf<LoreDetail?>(null) }
+
     val objects by produceState<List<DeepSky>?>(initialValue = null) {
         value = CatalogRepository.messierObjects(context)
     }
-    var group by remember { mutableStateOf<DeepSkyGroup?>(null) }
-    var upOnly by remember { mutableStateOf(false) }
+    val lore by produceState<LoreCatalog?>(initialValue = null) {
+        value = LoreStore.load(context)
+    }
 
     // Where each object sits right now for this place: computed once per
     // catalogue load, place or minute rather than on every row redraw.
@@ -383,6 +451,44 @@ fun CatalogueSheet(
         } ?: emptyMap()
     }
 
+    val loreEntries = remember(lore, objects, constellations, loreCategory) {
+        val entries = ArrayList<LoreListEntry>()
+        val catalog = lore
+        if (catalog != null) {
+            val category = loreCategory
+            if (category == null || category == LoreCategory.ASTERISMS) {
+                catalog.asterisms.forEach { asterism ->
+                    entries += LoreListEntry.AsterismEntry(
+                        asterism,
+                        constellations[asterism.con]?.name ?: asterism.con
+                    )
+                }
+            }
+            if (category == null || category == LoreCategory.STARS) {
+                catalog.stars.forEach { entries += LoreListEntry.StarEntry(it) }
+            }
+            if (category == null || category == LoreCategory.DEEP_SKY) {
+                catalog.deepSky.forEach { item ->
+                    val number = item.key.filter { it.isDigit() }.toIntOrNull()
+                    val deepSky = objects?.firstOrNull { it.messier == number }
+                    entries += LoreListEntry.DeepSkyEntry(item, deepSky)
+                }
+            }
+            if (category == null || category == LoreCategory.CONSTELLATIONS) {
+                constellations.values.sortedBy { it.name }.forEach { constellation ->
+                    val text = catalog.constellationText(constellation.abbr)
+                    if (text != null) {
+                        entries += LoreListEntry.ConstellationEntry(constellation, text)
+                    }
+                }
+            }
+            if (category == null || category == LoreCategory.SOLAR) {
+                catalog.solar.forEach { entries += LoreListEntry.SolarEntry(it) }
+            }
+        }
+        entries
+    }
+
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
         Column(
             modifier = Modifier
@@ -390,99 +496,247 @@ fun CatalogueSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
+            val activeDetail = detail
+            if (activeDetail != null) {
+                Text(
+                    "← Back to catalogue",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { detail = null }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                SheetTitle(activeDetail.title, activeDetail.subtitle)
+                Text(
+                    activeDetail.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface
+                )
+                Spacer(Modifier.height(14.dp))
+                OutlinedButton(
+                    onClick = {
+                        detail = null
+                        onShowSky(activeDetail.raDeg, activeDetail.decDeg, activeDetail.fovDeg)
+                    }
+                ) {
+                    Text("Show on chart")
+                }
+                Spacer(Modifier.height(24.dp))
+                return@Column
+            }
+
             Text(
                 "Catalogue",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CatalogueSection.entries.forEach { option ->
+                    CataloguePill(option.label, section == option) { section = option }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
-                "The Messier catalogue — 110 deep-sky highlights, offline. Tap one to find it on the chart.",
+                if (section == CatalogueSection.MESSIER) {
+                    "The Messier catalogue — 110 deep-sky highlights, offline. Tap one to find it on the chart."
+                } else {
+                    "Words for constellations, bright stars, deep-sky objects, asterisms and the planets."
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            val all = objects
-            if (all == null) {
-                Text(
-                    "Reading the catalogue…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
-                Spacer(Modifier.height(24.dp))
-                return@Column
-            }
-            val filtered = all
-                .filter { obj ->
-                    (group == null || DeepSkyGroup.of(obj.type) == group) &&
-                        (!upOnly || (horizontalById[obj.id]?.altitudeDeg ?: -90.0) > 0.0)
-                }
-                .let { list ->
-                    if (upOnly) list.sortedByDescending { horizontalById[it.id]?.altitudeDeg ?: -90.0 }
-                    else list
-                }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                CataloguePill("All", group == null) { group = null }
-                DeepSkyGroup.entries.forEach { option ->
-                    CataloguePill(option.label, group == option) { group = option }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CataloguePill("Up now", upOnly) { upOnly = !upOnly }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "${filtered.size} of ${all.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            if (filtered.isEmpty()) {
-                Text(
-                    "Nothing in the Messier catalogue matches that right now.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant
-                )
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
-                    itemsIndexed(filtered, key = { _, obj -> obj.id }) { _, obj ->
-                        val horizontal = horizontalById[obj.id]
-                        val altitudeText = horizontal?.let {
-                            if (it.altitudeDeg > 0.0) {
-                                "up ${it.altitudeDeg.roundToInt()}° ${horizontalDirection(it.azimuthDeg)}"
-                            } else {
-                                "below horizon"
+
+            when (section) {
+                CatalogueSection.MESSIER -> {
+                    val all = objects
+                    if (all == null) {
+                        Text(
+                            "Reading the catalogue…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(24.dp))
+                    } else {
+                        val filtered = all
+                            .filter { obj ->
+                                (group == null || DeepSkyGroup.of(obj.type) == group) &&
+                                    (!upOnly || (horizontalById[obj.id]?.altitudeDeg ?: -90.0) > 0.0)
                             }
-                        }
-                        Column(
+                            .let { list ->
+                                if (upOnly) list.sortedByDescending { horizontalById[it.id]?.altitudeDeg ?: -90.0 }
+                                else list
+                            }
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onPick(obj) }
-                                .padding(vertical = 9.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            CataloguePill("All", group == null) { group = null }
+                            DeepSkyGroup.entries.forEach { option ->
+                                CataloguePill(option.label, group == option) { group = option }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CataloguePill("Up now", upOnly) { upOnly = !upOnly }
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                CatalogText.messierTitle(obj),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.onSurface
-                            )
-                            Text(
-                                CatalogText.messierMeta(
-                                    obj,
-                                    constellations[obj.con]?.name ?: obj.con,
-                                    altitudeText
-                                ),
+                                "${filtered.size} of ${all.size}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant
                             )
                         }
-                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                        Spacer(Modifier.height(4.dp))
+                        if (filtered.isEmpty()) {
+                            Text(
+                                "Nothing in the Messier catalogue matches that right now.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
+                                itemsIndexed(filtered, key = { _, obj -> obj.id }) { _, obj ->
+                                    val horizontal = horizontalById[obj.id]
+                                    val altitudeText = horizontal?.let {
+                                        if (it.altitudeDeg > 0.0) {
+                                            "up ${it.altitudeDeg.roundToInt()}° ${horizontalDirection(it.azimuthDeg)}"
+                                        } else {
+                                            "below horizon"
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onPick(obj) }
+                                            .padding(vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            CatalogText.messierTitle(obj),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.onSurface
+                                        )
+                                        Text(
+                                            CatalogText.messierMeta(
+                                                obj,
+                                                constellations[obj.con]?.name ?: obj.con,
+                                                altitudeText
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                                }
+                            }
+                        }
+                    }
+                }
+                CatalogueSection.LORE -> {
+                    val catalog = lore
+                    if (catalog == null) {
+                        Text(
+                            "Reading the lore…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(24.dp))
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CataloguePill("All", loreCategory == null) { loreCategory = null }
+                            LoreCategory.entries.forEach { option ->
+                                CataloguePill(option.label, loreCategory == option) { loreCategory = option }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "${loreEntries.size} entries",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp)) {
+                            itemsIndexed(loreEntries, key = { _, entry -> entry.key }) { _, entry ->
+                                val (title, subtitle) = when (entry) {
+                                    is LoreListEntry.AsterismEntry -> entry.asterism.name to
+                                        "Asterism · in ${entry.conName}"
+                                    is LoreListEntry.StarEntry -> entry.lore.name to "Star"
+                                    is LoreListEntry.DeepSkyEntry -> {
+                                        val deepSky = entry.deepSky
+                                        val heading = deepSky?.let { CatalogText.messierTitle(it) }
+                                            ?: entry.lore.key
+                                        val meta = deepSky?.let { obj ->
+                                            val conName = constellations[obj.con]?.name ?: obj.con
+                                            listOfNotNull(
+                                                CatalogText.deepSkyTypeLabel(obj.type),
+                                                conName.takeIf { it.isNotBlank() }
+                                            ).joinToString(" · ")
+                                        } ?: "Deep-sky object"
+                                        heading to meta
+                                    }
+                                    is LoreListEntry.ConstellationEntry ->
+                                        entry.constellation.name to "Constellation · ${entry.constellation.abbr}"
+                                    is LoreListEntry.SolarEntry -> entry.lore.name to "Solar system"
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            when (entry) {
+                                                is LoreListEntry.AsterismEntry -> {
+                                                    detail = LoreDetail(
+                                                        title = entry.asterism.name,
+                                                        subtitle = "Asterism · in ${entry.conName}",
+                                                        text = entry.asterism.text,
+                                                        raDeg = entry.asterism.raDeg,
+                                                        decDeg = entry.asterism.decDeg,
+                                                        fovDeg = entry.asterism.fovDeg
+                                                    )
+                                                }
+                                                is LoreListEntry.StarEntry -> onPickStar(entry.lore.name)
+                                                is LoreListEntry.DeepSkyEntry -> entry.deepSky?.let { onPick(it) }
+                                                is LoreListEntry.ConstellationEntry -> {
+                                                    detail = LoreDetail(
+                                                        title = entry.constellation.name,
+                                                        subtitle = "Constellation · ${entry.constellation.abbr}",
+                                                        text = entry.text,
+                                                        raDeg = entry.constellation.labelRaDeg,
+                                                        decDeg = entry.constellation.labelDecDeg,
+                                                        fovDeg = 70.0
+                                                    )
+                                                }
+                                                is LoreListEntry.SolarEntry -> {
+                                                    val body = Ephemeris.BODIES.firstOrNull { it.label == entry.lore.name }
+                                                    body?.let { onPickBody(it) }
+                                                }
+                                            }
+                                        }
+                                        .padding(vertical = 9.dp)
+                                ) {
+                                    Text(
+                                        title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.onSurface
+                                    )
+                                    Text(
+                                        subtitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onSurfaceVariant
+                                    )
+                                }
+                                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                            }
+                        }
                     }
                 }
             }
@@ -524,6 +778,9 @@ fun InfoSheet(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val bodyKey = if (target is AtlasTarget.BodyTarget) jd else 0.0
+    val lore by produceState<LoreCatalog?>(initialValue = null, key1 = context) {
+        value = LoreStore.load(context)
+    }
     val info by produceState<InfoDetail?>(initialValue = null, key1 = target, key2 = bodyKey) {
         value = withContext(Dispatchers.Default) {
             when (target) {
@@ -557,9 +814,21 @@ fun InfoSheet(
                 Spacer(Modifier.height(24.dp))
             } else {
                 when (detail) {
-                    is InfoDetail.StarInfo -> StarPanel(detail.star, constellations)
-                    is InfoDetail.DeepSkyInfo -> DeepSkyPanel(detail.deepSky, constellations)
-                    is InfoDetail.BodyInfo -> BodyPanel(detail.detail, observer)
+                    is InfoDetail.StarInfo -> StarPanel(
+                        detail.star,
+                        constellations,
+                        lore?.starText(detail.star.name)
+                    )
+                    is InfoDetail.DeepSkyInfo -> DeepSkyPanel(
+                        detail.deepSky,
+                        constellations,
+                        lore?.deepSkyText(detail.deepSky)
+                    )
+                    is InfoDetail.BodyInfo -> BodyPanel(
+                        detail.detail,
+                        observer,
+                        lore?.solarText(detail.detail.position.body.label)
+                    )
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
@@ -610,8 +879,32 @@ private fun InfoRow(label: String, value: String?) {
     }
 }
 
+/** The "About" paragraph from the bundled lore, shown under a panel's title. */
 @Composable
-private fun StarPanel(star: Star, constellations: Map<String, Constellation>) {
+private fun AboutBlock(text: String?) {
+    if (text.isNullOrBlank()) return
+    val colors = MaterialTheme.colorScheme
+    Spacer(Modifier.height(2.dp))
+    Text(
+        "About",
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.primary
+    )
+    Spacer(Modifier.height(2.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.onSurface
+    )
+    Spacer(Modifier.height(8.dp))
+}
+
+@Composable
+private fun StarPanel(
+    star: Star,
+    constellations: Map<String, Constellation>,
+    about: String?
+) {
     val constellation = constellations[star.con]
     val conName = constellation?.name ?: star.con
     val conGenitive = constellation?.genitive ?: conName
@@ -621,6 +914,7 @@ private fun StarPanel(star: Star, constellations: Map<String, Constellation>) {
         designation
     ).joinToString(" · ")
     SheetTitle(CatalogText.starTitle(star), subtitle)
+    AboutBlock(about)
 
     InfoRow("Apparent magnitude", CatalogText.formatMagnitude(star.mag))
     InfoRow("Colour index", CatalogText.starColorIndexText(star))
@@ -641,7 +935,11 @@ private fun StarPanel(star: Star, constellations: Map<String, Constellation>) {
 }
 
 @Composable
-private fun DeepSkyPanel(deepSky: DeepSky, constellations: Map<String, Constellation>) {
+private fun DeepSkyPanel(
+    deepSky: DeepSky,
+    constellations: Map<String, Constellation>,
+    about: String?
+) {
     val constellation = constellations[deepSky.con]
     val conName = constellation?.name ?: deepSky.con
     val title = CatalogText.deepSkyTitle(deepSky)
@@ -652,6 +950,7 @@ private fun DeepSkyPanel(deepSky: DeepSky, constellations: Map<String, Constella
         conName.takeIf { it.isNotBlank() }?.let { "in $it" }
     ).joinToString(" · ")
     SheetTitle(title, subtitle)
+    AboutBlock(about)
 
     InfoRow("Type", CatalogText.deepSkyTypeLabel(deepSky.type))
     InfoRow("Constellation", conName.takeIf { it.isNotBlank() })
@@ -675,7 +974,7 @@ private fun DeepSkyPanel(deepSky: DeepSky, constellations: Map<String, Constella
 }
 
 @Composable
-private fun BodyPanel(detail: BodyDetail, observer: Observer) {
+private fun BodyPanel(detail: BodyDetail, observer: Observer, about: String?) {
     val position = detail.position
     val body = position.body
     val subtitle = when {
@@ -684,6 +983,7 @@ private fun BodyPanel(detail: BodyDetail, observer: Observer) {
         else -> "Planet"
     }
     SheetTitle(body.label, subtitle)
+    AboutBlock(about)
 
     InfoRow("Right ascension", CatalogText.formatRa(position.equatorialDate.raDeg))
     InfoRow("Declination", CatalogText.formatDec(position.equatorialDate.decDeg))

@@ -3,6 +3,15 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.4.9]
+### Note
+- Lore! The catalogue has a second tab, **Lore**, with short "About" stories for all 88 constellations, 36 bright stars, 34 deep-sky highlights, 19 asterisms such as Orion's Belt and the Big Dipper, and the Sun, Moon and planets. The same paragraph appears at the top of the information panel whenever you tap an object that has one.
+### Added
+- **Lore tab in the Catalogue sheet.** Category pills filter to Asterisms, Stars, Deep sky, Constellations or Solar system. Tap a star, deep-sky object or planet to find it on the chart and open its information panel; tap an asterism or constellation to read its story in a quiet detail view with a "Show on chart" button that centres the Sky Area chart on it at a sensible zoom.
+- **"About" in the information panel.** Stars, deep-sky objects, the Sun, Moon and planets now open with a short paragraph about what they are and the myth or history behind their name, above the numbers.
+- `app/src/main/assets/lore.json`, built by `tools/build_lore.py` from original text written for Nightpage; the builder checks every constellation, star and Messier object against the bundled catalogues. Credit line added to Settings → Data.
+### Tests
+- Lore lookup tests (stars, deep sky by Messier or catalogue name, constellations, solar system) and an asset guard checking the lore file covers all 88 constellations and the main categories.
 ## [0.4.8]
 ### Note
 - The catalogue gets a door: a Messier browser, opened from the little book icon beside Find in the atlas header. All 110 Messier objects are listed offline, filterable by type or by what is above the horizon right now, and tapping one finds it on the chart and opens its information panel.

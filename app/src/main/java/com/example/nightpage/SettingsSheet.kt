@@ -277,6 +277,7 @@ fun SettingsSheet(onDismiss: () -> Unit) {
                     "Milky Way glow: NASA/Goddard Space Flight Center Scientific Visualization Studio, " +
                     "Deep Star Maps 2020 (public domain). Constellation artwork: Stellarium's team, " +
                     "Stellarium 'modern' sky culture (Free Art License). " +
+                    "Object lore: written for Nightpage from traditional mythology and public-domain facts. " +
                     "Sun, Moon and planets are computed on the device.",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant

@@ -184,6 +184,14 @@ object CatalogRepository {
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toStar() else null }
     }
 
+    /** The brightest star carrying a proper name, for lore list entries. */
+    suspend fun starByName(context: Context, name: String): Star? = withContext(Dispatchers.IO) {
+        open(context).rawQuery(
+            "SELECT $STAR_COLUMNS FROM stars WHERE name = ? ORDER BY mag LIMIT 1",
+            arrayOf(name)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.toStar() else null }
+    }
+
     // ---- Deep sky ----
 
     private fun Cursor.toDeepSky(): DeepSky = DeepSky(

@@ -335,6 +335,16 @@ fun AtlasScreen() {
         }
     }
 
+    fun showOnSky(raDeg: Double, decDeg: Double, fovDeg: Double) {
+        view = ChartView(
+            raDeg = ((raDeg % 360.0) + 360.0) % 360.0,
+            decDeg = decDeg.coerceIn(-85.0, 85.0),
+            fovDeg = fovDeg
+        )
+        skyViewTouched = true
+        mode = AtlasViewMode.SKY_AREA
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -530,6 +540,29 @@ fun AtlasScreen() {
                 selectFromSearch(
                     SearchHit(SearchKind.DEEP_SKY, obj.id, CatalogText.deepSkyTitle(obj), obj.con)
                 )
+            },
+            onPickStar = { name ->
+                showCatalogue = false
+                scope.launch {
+                    val star = withContext(Dispatchers.IO) {
+                        CatalogRepository.starByName(context, name)
+                    }
+                    if (star != null) {
+                        selectFromSearch(
+                            SearchHit(SearchKind.STAR, star.id, CatalogText.starTitle(star), star.con)
+                        )
+                    }
+                }
+            },
+            onPickBody = { body ->
+                showCatalogue = false
+                selectFromSearch(
+                    SearchHit(SearchKind.BODY, body.ordinal.toLong(), body.label, "Sun, Moon & planets")
+                )
+            },
+            onShowSky = { ra, dec, fov ->
+                showCatalogue = false
+                showOnSky(ra, dec, fov)
             },
             onDismiss = { showCatalogue = false }
         )

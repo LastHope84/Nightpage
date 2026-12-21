@@ -48,6 +48,26 @@ class CatalogAssetTest {
     }
 
     @Test
+    fun objectLoreIsPresent() {
+        val json = asset("lore.json")
+        assertTrue("lore.json missing at ${json.absolutePath}", json.exists())
+        assertTrue("lore.json is suspiciously small: ${json.length()}", json.length() > 20_000L)
+        val text = json.readText()
+        assertTrue(text.contains("\"constellations\""))
+        assertTrue(text.contains("\"name\": \"Orion's Belt\""))
+        assertTrue(text.contains("\"key\": \"M 31\""))
+        assertTrue(text.contains("\"name\": \"Sirius\""))
+        assertTrue(text.contains("\"name\": \"Sun\""))
+        // Every constellation has an entry.
+        val abbrs = Regex("\"abbr\":\"([A-Za-z]+)\"").findAll(asset("constellations.json").readText())
+            .map { it.groupValues[1] }.toSet()
+        assertTrue(abbrs.size >= 88)
+        for (abbr in abbrs) {
+            assertTrue("lore missing for $abbr", text.contains("\"$abbr\": \""))
+        }
+    }
+
+    @Test
     fun constellationFiguresArePresent() {
         val json = asset("constellations.json")
         assertTrue("constellations.json missing at ${json.absolutePath}", json.exists())
