@@ -1,0 +1,760 @@
+{
+ "bodies": [
+  {
+   "id": "sun",
+   "name": "Sun",
+   "kind": "Star",
+   "subtitle": "The star at the centre of the Solar System",
+   "imageKey": "sun",
+   "facts": [
+    [
+     "Type",
+     "G2V yellow dwarf"
+    ],
+    [
+     "Diameter",
+     "1,392,700 km (109 Earths)"
+    ],
+    [
+     "Mass",
+     "333,000 Earths"
+    ],
+    [
+     "Surface temperature",
+     "about 5,500 °C"
+    ],
+    [
+     "Core temperature",
+     "about 15 million °C"
+    ],
+    [
+     "Distance from Earth",
+     "about 149.6 million km (1 au)"
+    ],
+    [
+     "Age",
+     "about 4.6 billion years"
+    ]
+   ],
+   "text": "The star at the centre of our solar system, a middle-aged yellow dwarf about 4.6 billion years old. Its light takes a little over eight minutes to reach Earth and drives the day, the seasons and every sky event on these pages.",
+   "moons": []
+  },
+  {
+   "id": "mercury",
+   "name": "Mercury",
+   "kind": "Planet",
+   "subtitle": "The swift innermost planet",
+   "imageKey": "mercury",
+   "facts": [
+    [
+     "Diameter",
+     "4,879 km"
+    ],
+    [
+     "Mass",
+     "0.055 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "57.9 million km (0.39 au)"
+    ],
+    [
+     "Year",
+     "88 Earth days"
+    ],
+    [
+     "Rotation",
+     "58.6 Earth days"
+    ],
+    [
+     "Temperature",
+     "−173 °C to 427 °C"
+    ],
+    [
+     "Known moons",
+     "0"
+    ]
+   ],
+   "text": "The smallest planet and the closest to the Sun, racing around it in just 88 days. It is hard to see in the twilight because it never strays far from the Sun in our sky.",
+   "moons": []
+  },
+  {
+   "id": "venus",
+   "name": "Venus",
+   "kind": "Planet",
+   "subtitle": "The cloudy evening and morning star",
+   "imageKey": "venus",
+   "facts": [
+    [
+     "Diameter",
+     "12,104 km"
+    ],
+    [
+     "Mass",
+     "0.815 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "108.2 million km (0.72 au)"
+    ],
+    [
+     "Year",
+     "224.7 Earth days"
+    ],
+    [
+     "Rotation",
+     "243 Earth days, retrograde"
+    ],
+    [
+     "Temperature",
+     "about 465 °C at the surface"
+    ],
+    [
+     "Known moons",
+     "0"
+    ]
+   ],
+   "text": "The brightest planet, wrapped in a thick carbon-dioxide atmosphere and clouds of sulphuric acid. It is the Evening Star after sunset and the Morning Star before dawn.",
+   "moons": []
+  },
+  {
+   "id": "earth",
+   "name": "Earth",
+   "kind": "Planet",
+   "subtitle": "Our home world",
+   "imageKey": "earth",
+   "facts": [
+    [
+     "Diameter",
+     "12,742 km"
+    ],
+    [
+     "Mass",
+     "5.97 × 10²⁴ kg"
+    ],
+    [
+     "Distance from Sun",
+     "149.6 million km (1 au)"
+    ],
+    [
+     "Year",
+     "365.25 days"
+    ],
+    [
+     "Rotation",
+     "23 h 56 min"
+    ],
+    [
+     "Average temperature",
+     "about 15 °C"
+    ],
+    [
+     "Known moons",
+     "1"
+    ]
+   ],
+   "text": "The only world known to carry life, Earth is a rocky planet with liquid water on its surface and a protective magnetic field. Its axis is tilted about 23.4°, which gives the year its seasons. From the sky it is the place every chart in Nightpage is drawn for.",
+   "moons": [
+    {
+     "name": "Moon",
+     "facts": [
+      [
+       "Diameter",
+       "3,475 km"
+      ],
+      [
+       "Distance from planet",
+       "384,400 km"
+      ],
+      [
+       "Orbital period",
+       "27.3 days"
+      ]
+     ],
+     "text": "Earth's only natural satellite, probably formed from debris of a giant impact early in Earth's history. It stabilises Earth's tilt and keeps one face toward us."
+    }
+   ]
+  },
+  {
+   "id": "moon",
+   "name": "Moon",
+   "kind": "Moon",
+   "subtitle": "Earth's constant companion",
+   "imageKey": "moon",
+   "facts": [
+    [
+     "Diameter",
+     "3,475 km"
+    ],
+    [
+     "Distance from Earth",
+     "about 384,400 km"
+    ],
+    [
+     "Orbital period",
+     "27.3 days"
+    ],
+    [
+     "Surface gravity",
+     "about 1/6 of Earth's"
+    ],
+    [
+     "Temperature",
+     "−173 °C to 127 °C"
+    ],
+    [
+     "Orbits",
+     "Earth"
+    ]
+   ],
+   "text": "Earth's only natural satellite and our nearest neighbour, probably born from a giant impact early in Earth's history. It keeps one face toward us, and its phases come from the changing geometry of Sun, Earth and Moon.",
+   "moons": []
+  },
+  {
+   "id": "mars",
+   "name": "Mars",
+   "kind": "Planet",
+   "subtitle": "The red planet",
+   "imageKey": "mars",
+   "facts": [
+    [
+     "Diameter",
+     "6,779 km"
+    ],
+    [
+     "Mass",
+     "0.107 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "227.9 million km (1.52 au)"
+    ],
+    [
+     "Year",
+     "687 Earth days"
+    ],
+    [
+     "Rotation",
+     "24 h 37 min"
+    ],
+    [
+     "Average temperature",
+     "about −63 °C"
+    ],
+    [
+     "Known moons",
+     "2"
+    ]
+   ],
+   "text": "The red planet, coloured by iron oxide dust, with the largest volcano and the deepest canyon in the solar system. It is bright and red when near Earth, and its brightness changes noticeably every two years or so.",
+   "moons": [
+    {
+     "name": "Phobos",
+     "facts": [
+      [
+       "Diameter",
+       "22.2 km"
+      ],
+      [
+       "Distance from planet",
+       "9,376 km"
+      ],
+      [
+       "Orbital period",
+       "7 h 39 min"
+      ]
+     ],
+     "text": "A small, dark, potato-shaped moon that orbits closer to its planet than any other moon in the Solar System. It is slowly spiralling inward and will one day break up or strike Mars."
+    },
+    {
+     "name": "Deimos",
+     "facts": [
+      [
+       "Diameter",
+       "12.4 km"
+      ],
+      [
+       "Distance from planet",
+       "23,460 km"
+      ],
+      [
+       "Orbital period",
+       "30.3 hours"
+      ]
+     ],
+     "text": "The smaller and farther of Mars's two moons, likely a captured asteroid. From the surface of Mars it would look like a bright star moving slowly across the sky."
+    }
+   ]
+  },
+  {
+   "id": "jupiter",
+   "name": "Jupiter",
+   "kind": "Planet",
+   "subtitle": "The giant of the planets",
+   "imageKey": "jupiter",
+   "facts": [
+    [
+     "Diameter",
+     "139,820 km"
+    ],
+    [
+     "Mass",
+     "317.8 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "778.5 million km (5.20 au)"
+    ],
+    [
+     "Year",
+     "11.86 Earth years"
+    ],
+    [
+     "Rotation",
+     "9 h 56 min"
+    ],
+    [
+     "Cloud-top temperature",
+     "about −108 °C"
+    ],
+    [
+     "Known moons",
+     "more than 90"
+    ]
+   ],
+   "text": "The giant of the planets, more massive than all the others combined, with a Great Red Spot that has swirled for centuries. Binoculars show its four Galilean moons as tiny points on either side.",
+   "moons": [
+    {
+     "name": "Io",
+     "facts": [
+      [
+       "Diameter",
+       "3,643 km"
+      ],
+      [
+       "Distance from planet",
+       "421,700 km"
+      ],
+      [
+       "Orbital period",
+       "1.77 days"
+      ]
+     ],
+     "text": "The most volcanically active world in the Solar System, squeezed and heated by Jupiter's tides. Hundreds of volcanoes paint its surface in yellows, reds and blacks."
+    },
+    {
+     "name": "Europa",
+     "facts": [
+      [
+       "Diameter",
+       "3,122 km"
+      ],
+      [
+       "Distance from planet",
+       "671,000 km"
+      ],
+      [
+       "Orbital period",
+       "3.55 days"
+      ]
+     ],
+     "text": "An ice-covered moon with a global salty ocean beneath its shell, warmed by tidal flexing. It is one of the most promising places to look for life beyond Earth."
+    },
+    {
+     "name": "Ganymede",
+     "facts": [
+      [
+       "Diameter",
+       "5,268 km"
+      ],
+      [
+       "Distance from planet",
+       "1,070,400 km"
+      ],
+      [
+       "Orbital period",
+       "7.15 days"
+      ]
+     ],
+     "text": "The largest moon in the Solar System, bigger than the planet Mercury, and the only moon known to generate its own magnetic field."
+    },
+    {
+     "name": "Callisto",
+     "facts": [
+      [
+       "Diameter",
+       "4,821 km"
+      ],
+      [
+       "Distance from planet",
+       "1,882,700 km"
+      ],
+      [
+       "Orbital period",
+       "16.69 days"
+      ]
+     ],
+     "text": "The outermost of the four big Galilean moons, an ancient, heavily cratered mixture of rock and ice with almost no geological activity."
+    }
+   ]
+  },
+  {
+   "id": "saturn",
+   "name": "Saturn",
+   "kind": "Planet",
+   "subtitle": "The ringed planet",
+   "imageKey": "saturn",
+   "facts": [
+    [
+     "Diameter",
+     "116,460 km"
+    ],
+    [
+     "Mass",
+     "95.2 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "1.43 billion km (9.58 au)"
+    ],
+    [
+     "Year",
+     "29.5 Earth years"
+    ],
+    [
+     "Rotation",
+     "10 h 33 min"
+    ],
+    [
+     "Cloud-top temperature",
+     "about −139 °C"
+    ],
+    [
+     "Known moons",
+     "well over 100"
+    ]
+   ],
+   "text": "The ringed planet, its rings made of countless pieces of ice and rock. They show in even a small telescope, and Saturn is often called the finest sight in the sky.",
+   "moons": [
+    {
+     "name": "Titan",
+     "facts": [
+      [
+       "Diameter",
+       "5,150 km"
+      ],
+      [
+       "Distance from planet",
+       "1,221,870 km"
+      ],
+      [
+       "Orbital period",
+       "15.95 days"
+      ]
+     ],
+     "text": "The second-largest moon in the Solar System and the only one with a thick atmosphere, rich in nitrogen and haze. Methane rain falls and forms lakes and rivers on its surface; the Huygens probe landed there in 2005."
+    },
+    {
+     "name": "Enceladus",
+     "facts": [
+      [
+       "Diameter",
+       "504 km"
+      ],
+      [
+       "Distance from planet",
+       "237,948 km"
+      ],
+      [
+       "Orbital period",
+       "1.37 days"
+      ]
+     ],
+     "text": "A brilliant white icy moon with geysers of water vapour bursting from its south pole. A hidden ocean lies under its ice, and its spray feeds Saturn's E ring."
+    },
+    {
+     "name": "Mimas",
+     "facts": [
+      [
+       "Diameter",
+       "396 km"
+      ],
+      [
+       "Distance from planet",
+       "185,539 km"
+      ],
+      [
+       "Orbital period",
+       "0.94 days"
+      ]
+     ],
+     "text": "A small icy moon dominated by the huge Herschel crater, which makes it look a little like a space station from a famous film. Its gravity helps clear the Cassini Division in Saturn's rings."
+    },
+    {
+     "name": "Rhea",
+     "facts": [
+      [
+       "Diameter",
+       "1,527 km"
+      ],
+      [
+       "Distance from planet",
+       "527,108 km"
+      ],
+      [
+       "Orbital period",
+       "4.52 days"
+      ]
+     ],
+     "text": "Saturn's second-largest moon, a cold, cratered ball of water ice and rock with a very thin oxygen-and-carbon-dioxide exosphere."
+    },
+    {
+     "name": "Iapetus",
+     "facts": [
+      [
+       "Diameter",
+       "1,469 km"
+      ],
+      [
+       "Distance from planet",
+       "3,560,820 km"
+      ],
+      [
+       "Orbital period",
+       "79.3 days"
+      ]
+     ],
+     "text": "A strange two-toned moon: one hemisphere is as dark as coal and the other as bright as snow, with a ridge like a walnut seam running around its equator."
+    }
+   ]
+  },
+  {
+   "id": "uranus",
+   "name": "Uranus",
+   "kind": "Planet",
+   "subtitle": "The tilted ice giant",
+   "imageKey": "uranus",
+   "facts": [
+    [
+     "Diameter",
+     "50,724 km"
+    ],
+    [
+     "Mass",
+     "14.5 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "2.87 billion km (19.2 au)"
+    ],
+    [
+     "Year",
+     "84 Earth years"
+    ],
+    [
+     "Rotation",
+     "17 h 14 min, retrograde"
+    ],
+    [
+     "Cloud-top temperature",
+     "about −197 °C"
+    ],
+    [
+     "Known moons",
+     "about 28"
+    ]
+   ],
+   "text": "The first planet discovered with a telescope, by William Herschel in 1781. A pale blue-green ice giant just at the edge of naked-eye visibility from a dark site.",
+   "moons": [
+    {
+     "name": "Titania",
+     "facts": [
+      [
+       "Diameter",
+       "1,578 km"
+      ],
+      [
+       "Distance from planet",
+       "435,910 km"
+      ],
+      [
+       "Orbital period",
+       "8.71 days"
+      ]
+     ],
+     "text": "The largest moon of Uranus, a grey icy world cut by huge canyon systems and scarps."
+    },
+    {
+     "name": "Oberon",
+     "facts": [
+      [
+       "Diameter",
+       "1,523 km"
+      ],
+      [
+       "Distance from planet",
+       "583,520 km"
+      ],
+      [
+       "Orbital period",
+       "13.46 days"
+      ]
+     ],
+     "text": "The outermost of Uranus's five main moons, dark and ancient with craters and mysterious dark patches on its floor."
+    },
+    {
+     "name": "Miranda",
+     "facts": [
+      [
+       "Diameter",
+       "472 km"
+      ],
+      [
+       "Distance from planet",
+       "129,390 km"
+      ],
+      [
+       "Orbital period",
+       "1.41 days"
+      ]
+     ],
+     "text": "A small moon with one of the most jumbled surfaces in the Solar System, including Verona Rupes, a cliff perhaps 20 km high."
+    }
+   ]
+  },
+  {
+   "id": "neptune",
+   "name": "Neptune",
+   "kind": "Planet",
+   "subtitle": "The windy blue world",
+   "imageKey": "neptune",
+   "facts": [
+    [
+     "Diameter",
+     "49,244 km"
+    ],
+    [
+     "Mass",
+     "17.1 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "4.5 billion km (30.1 au)"
+    ],
+    [
+     "Year",
+     "164.8 Earth years"
+    ],
+    [
+     "Rotation",
+     "16 h 6 min"
+    ],
+    [
+     "Cloud-top temperature",
+     "about −201 °C"
+    ],
+    [
+     "Known moons",
+     "about 16"
+    ]
+   ],
+   "text": "The outermost planet, found in 1846 by mathematical prediction from the way it tugged on Uranus. A deep blue ice giant, it needs binoculars or a telescope to see.",
+   "moons": [
+    {
+     "name": "Triton",
+     "facts": [
+      [
+       "Diameter",
+       "2,707 km"
+      ],
+      [
+       "Distance from planet",
+       "354,759 km"
+      ],
+      [
+       "Orbital period",
+       "5.88 days, retrograde"
+      ]
+     ],
+     "text": "Neptune's biggest moon orbits backwards, so it was probably captured from the Kuiper Belt. Nitrogen geysers erupt through its thin atmosphere, and its surface is among the coldest measured in the Solar System."
+    },
+    {
+     "name": "Proteus",
+     "facts": [
+      [
+       "Diameter",
+       "210 km"
+      ],
+      [
+       "Distance from planet",
+       "117,647 km"
+      ],
+      [
+       "Orbital period",
+       "1.12 days"
+      ]
+     ],
+     "text": "A dark, irregularly shaped moon, one of the largest non-spherical bodies known: it is almost as big as a body can be while still holding a lumpy shape."
+    }
+   ]
+  },
+  {
+   "id": "pluto",
+   "name": "Pluto",
+   "kind": "Dwarf planet",
+   "subtitle": "The far world at the edge",
+   "imageKey": "pluto",
+   "facts": [
+    [
+     "Diameter",
+     "2,377 km"
+    ],
+    [
+     "Mass",
+     "0.0022 Earths"
+    ],
+    [
+     "Distance from Sun",
+     "about 5.9 billion km average"
+    ],
+    [
+     "Year",
+     "248 Earth years"
+    ],
+    [
+     "Rotation",
+     "6.39 days"
+    ],
+    [
+     "Surface temperature",
+     "about −229 °C"
+    ],
+    [
+     "Known moons",
+     "5"
+    ]
+   ],
+   "text": "Once counted as the ninth planet, Pluto was reclassified as a dwarf planet in 2006. NASA's New Horizons flew past in 2015 and revealed a startling world of nitrogen-ice plains, water-ice mountains and a heart-shaped glacier.",
+   "moons": [
+    {
+     "name": "Charon",
+     "facts": [
+      [
+       "Diameter",
+       "1,212 km"
+      ],
+      [
+       "Distance from planet",
+       "19,591 km"
+      ],
+      [
+       "Orbital period",
+       "6.39 days"
+      ]
+     ],
+     "text": "Half the size of Pluto, Charon is the largest moon relative to its planet in the Solar System. The two are tidally locked, always showing each other the same face, and together form a double world."
+    }
+   ]
+  }
+ ]
+}

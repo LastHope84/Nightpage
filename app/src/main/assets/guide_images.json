@@ -1,0 +1,347 @@
+{
+ "items": {
+  "sun": {
+   "file": "sun.webp",
+   "title": "The_Sun_in_white_light.jpg",
+   "credit": "Matúš Motlo / Own work",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Sun_in_white_light.jpg"
+  },
+  "mercury": {
+   "file": "mercury.webp",
+   "title": "Mercury_in_true_color.jpg",
+   "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Arizona State University/Carnegie Institution of Washington / https://photojourn…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Mercury_in_true_color.jpg"
+  },
+  "venus": {
+   "file": "venus.webp",
+   "title": "Venus_Mariner_10_true_color.png",
+   "credit": "Omarius257 / https://www.geobica.com/bl/vtc/",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Venus_Mariner_10_true_color.png"
+  },
+  "earth": {
+   "file": "earth.webp",
+   "title": "The_Blue_Marble,_AS17-148-22727.jpg",
+   "credit": "Harrison Schmitt / Apollo 17 / https://tothemoon.im-ldi.com/gallery/Apollo/17/6#AS17-148-22727",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Blue_Marble,_AS17-148-22727.jpg"
+  },
+  "moon": {
+   "file": "moon.webp",
+   "title": "FullMoon2010.jpg",
+   "credit": "Gregory H. Revera / Own work",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg"
+  },
+  "mars": {
+   "file": "mars.webp",
+   "title": "Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png",
+   "credit": "Kevin Gill from Los Angeles, CA, United States / Mars - August 30 2021",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png"
+  },
+  "jupiter": {
+   "file": "jupiter.webp",
+   "title": "Jupiter_OPAL_2024.png",
+   "credit": "NASA/STSCI (S.T.A.R.S) / https://hubblesite.org/contents/media/images/2024/009/01HPMN3ZGXFN1E0M1W5Y8AVCAM?news=true",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Jupiter_OPAL_2024.png"
+  },
+  "saturn": {
+   "file": "saturn.webp",
+   "title": "Saturn_global_view_from_Cassini,_rings_open_Better_Colour.png",
+   "credit": "NASA / JPL-Caltech / SSI / color composite by Gordan Ugarkovic / https://www.planetary.org/space-images/saturn_globe_rings_open_ugodan",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Saturn_global_view_from_Cassini,_rings_open_Better_Colour.png"
+  },
+  "uranus": {
+   "file": "uranus.webp",
+   "title": "Uranus_Voyager2_color_calibrated.png",
+   "credit": "Ardenau4 / Own work also published on Flickr: https://www.flickr.com/photos/197038812@N04/53449450202/",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Uranus_Voyager2_color_calibrated.png"
+  },
+  "neptune": {
+   "file": "neptune.webp",
+   "title": "Neptune_Voyager2_color_calibrated.png",
+   "credit": "NASA / Voyager 2 / PDS / OPUS / Ardenau4 / Own work also published on Flickr: https://www.flickr.com/photos/197038812@N04/53446862462/",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Neptune_Voyager2_color_calibrated.png"
+  },
+  "pluto": {
+   "file": "pluto.webp",
+   "title": "Pluto_in_True_Color_-_High-Res.png",
+   "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute/Alex Parker / http://pluto.jhuapl.edu/Galleries/Fea…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Pluto_in_True_Color_-_High-Res.png"
+  },
+  "phobos": {
+   "file": "phobos.webp",
+   "title": "Phobos_colour_2008.jpg",
+   "credit": "NASA / JPL-Caltech / University of Arizona / http://photojournal.jpl.nasa.gov/catalog/PIA10368",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Phobos_colour_2008.jpg"
+  },
+  "deimos": {
+   "file": "deimos.webp",
+   "title": "NASA-Deimos-MarsMoon-20090221.jpg",
+   "credit": "NASA/JPL/University of Arizona / http://hirise.lpl.arizona.edu/images/2009/deimos/ESP_012068_9000_COLOR5.tif",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:NASA-Deimos-MarsMoon-20090221.jpg"
+  },
+  "io": {
+   "file": "io.webp",
+   "title": "Io_highest_resolution_natural_color.png",
+   "credit": "NASA / https://photojournal.jpl.nasa.gov/catalog/PIA02308",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Io_highest_resolution_natural_color.png"
+  },
+  "europa": {
+   "file": "europa.webp",
+   "title": "Europa_-_Perijove_45_(cropped).png",
+   "credit": "NASA/JPL-Caltech/SwRI/MSSS/Kevin M. Gill / File:Europa - Perijove 45 (53255790801).png , from https://www.flickr.com/photos/kevinmgill/53…",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Europa_-_Perijove_45_(cropped).png"
+  },
+  "ganymede": {
+   "file": "ganymede.webp",
+   "title": "Ganymede_-_Perijove_34_Composite.png",
+   "credit": "NASA/JPL-Caltech/SwRI/MSSS/ Kevin M. Gill / Ganymede - Perijove 34 Composite",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Ganymede_-_Perijove_34_Composite.png"
+  },
+  "callisto": {
+   "file": "callisto.webp",
+   "title": "Callisto_VGR2_C2060635_OGB.png",
+   "credit": "zelario12 / https://www.flickr.com/photos/197038812@N04/54002253611/",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Callisto_VGR2_C2060635_OGB.png"
+  },
+  "titan": {
+   "file": "titan.webp",
+   "title": "Titan_in_true_color_by_Kevin_M._Gill.jpg",
+   "credit": "NASA/JPL-Caltech/SSI/Kevin M. Gill / File:Titan - December 16 2011 (40047599334).jpg by [1]",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Titan_in_true_color_by_Kevin_M._Gill.jpg"
+  },
+  "enceladus": {
+   "file": "enceladus.webp",
+   "title": "PIA17202_-_Approaching_Enceladus.jpg",
+   "credit": "National Aeronautics and Space Administration (NASA) / Jet Propulsion Laboratory (JPL) / PIA17202 from the NASA/JPL Photojournal",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:PIA17202_-_Approaching_Enceladus.jpg"
+  },
+  "mimas": {
+   "file": "mimas.webp",
+   "title": "Mimas_Masked.jpg",
+   "credit": "NASA / JPL / Space Science Institute / http://ciclops.org/view/6199/Mimas_Rev_126_Flyby_Raw_Preview_1",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Mimas_Masked.jpg"
+  },
+  "rhea": {
+   "file": "rhea.webp",
+   "title": "PIA07763_Rhea_full_globe5.jpg",
+   "credit": "NASA / JPL / Space Science Institute / http://photojournal.jpl.nasa.gov/catalog/PIA07763",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:PIA07763_Rhea_full_globe5.jpg"
+  },
+  "iapetus": {
+   "file": "iapetus.webp",
+   "title": "Iapetus_as_seen_by_Cassini_True_Color.png",
+   "credit": "Anonymsiy / Own work",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Iapetus_as_seen_by_Cassini_True_Color.png"
+  },
+  "titania": {
+   "file": "titania.webp",
+   "title": "Titania_VGR2_C2684315.png",
+   "credit": "zelario12 / https://www.flickr.com/photos/197038812@N04/53515363728/",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Titania_VGR2_C2684315.png"
+  },
+  "oberon": {
+   "file": "oberon.webp",
+   "title": "Oberon_in_true_color_by_Kevin_M._Gill.jpg",
+   "credit": "Kevin M. Gill / File:Oberon - Green-Violet - January 24 1986 - 4 (50906003243).jpg , from https://www.flickr.com/photos/kevinmgill/509060…",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Oberon_in_true_color_by_Kevin_M._Gill.jpg"
+  },
+  "miranda": {
+   "file": "miranda.webp",
+   "title": "Miranda_mosaic_in_color_-_Voyager_2.png",
+   "credit": "zelario12 / https://www.flickr.com/photos/197038812@N04/53467048107/",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Miranda_mosaic_in_color_-_Voyager_2.png"
+  },
+  "triton": {
+   "file": "triton.webp",
+   "title": "Triton-usgs23-with-frame.jpg",
+   "credit": "Michael T. Bland, U.S. Geological Survey (USGS) / https://www.sciencebase.gov/catalog/item/6515fe80d34e469cabfce1bb https://iopscience.io…",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Triton-usgs23-with-frame.jpg"
+  },
+  "proteus": {
+   "file": "proteus.webp",
+   "title": "Proteus_(Voyager_2).jpg",
+   "credit": "Voyager 2, NASA / https://www.nasa.gov/history/30-years-ago-voyager-2-explores-neptune/",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Proteus_(Voyager_2).jpg"
+  },
+  "charon": {
+   "file": "charon.webp",
+   "title": "Charon_in_True_Color_-_High-Res.png",
+   "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute/Alex Parker / http://pluto.jhuapl.edu/Multimedia/Sc…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Charon_in_True_Color_-_High-Res.png"
+  },
+  "m1": {
+   "file": "m1.webp",
+   "title": "Crab_Nebula.jpg",
+   "credit": "NASA , ESA , J. Hester and A. Loll (Arizona State University) / A Giant Hubble Mosaic of the Crab Nebula",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg"
+  },
+  "m8": {
+   "file": "m8.webp",
+   "title": "VST_images_the_Lagoon_Nebula.jpg",
+   "credit": "ESO/VPHAS+ team / http://www.eso.org/public/images/eso1403a/",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:VST_images_the_Lagoon_Nebula.jpg"
+  },
+  "m13": {
+   "file": "m13.webp",
+   "title": "M13-Globular-Cluster.png",
+   "credit": "Chuck Ayoub / Own work",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:M13-Globular-Cluster.png"
+  },
+  "m16": {
+   "file": "m16.webp",
+   "title": "Eagle_Nebula_from_ESO.jpg",
+   "credit": "ESO / http://www.eso.org/public/images/eso0926a/",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Eagle_Nebula_from_ESO.jpg"
+  },
+  "m17": {
+   "file": "m17.webp",
+   "title": "VST_image_of_the_spectacular_star-forming_region_Messier_17_(Omega_Nebula).jpg",
+   "credit": "ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute / http://www.eso.org/public/images/eso1119a/",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:VST_image_of_the_spectacular_star-forming_region_Messier_17_(Omega_Nebula).jpg"
+  },
+  "m20": {
+   "file": "m20.webp",
+   "title": "Trifid_Nebula_(noirlab2521ah).jpg",
+   "credit": "RubinObs/NOIRLab/SLAC/NSF/DOE/AURA / Trifid Nebula",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Trifid_Nebula_(noirlab2521ah).jpg"
+  },
+  "m27": {
+   "file": "m27.webp",
+   "title": "M27_-_Noao-m27.jpg",
+   "credit": "Credit: REU program/NOIRLab/NSF/AURA / https://noirlab.edu/public/images/noao-m27/",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:M27_-_Noao-m27.jpg"
+  },
+  "m31": {
+   "file": "m31.webp",
+   "title": "M31-Andromede-16-09-2023-Hamois.jpg",
+   "credit": "Lviatour / Own work",
+   "license": "CC BY-SA 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:M31-Andromede-16-09-2023-Hamois.jpg"
+  },
+  "m33": {
+   "file": "m33.webp",
+   "title": "VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg",
+   "credit": "ESO / http://www.eso.org/public/images/eso1424a/",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg"
+  },
+  "m42": {
+   "file": "m42.webp",
+   "title": "Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg",
+   "credit": "NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team / http://hubble…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg"
+  },
+  "m45": {
+   "file": "m45.webp",
+   "title": "The_Pleiades_Epsilon-180ED_extender_1.5x_ASI2600MC_Pro.png",
+   "credit": "Yaumgui24 / Own work",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Pleiades_Epsilon-180ED_extender_1.5x_ASI2600MC_Pro.png"
+  },
+  "m51": {
+   "file": "m51.webp",
+   "title": "Messier51_sRGB.jpg",
+   "credit": "NASA and European Space Agency / http://antwrp.gsfc.nasa.gov/apod/ap050428.html SOURCE OF 2ND VERSION: http://www.spacetelescope.org/imag…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg"
+  },
+  "m57": {
+   "file": "m57.webp",
+   "title": "Webb_captures_detailed_beauty_of_Ring_Nebula_(NIRCam_image)_(weic2320b).jpg",
+   "credit": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson / Webb captures detailed beauty of Ring Nebula (NIRCam image)",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Webb_captures_detailed_beauty_of_Ring_Nebula_(NIRCam_image)_(weic2320b).jpg"
+  },
+  "m63": {
+   "file": "m63.webp",
+   "title": "M63_(NGC_5055).jpg",
+   "credit": "NASA/ESA - The Hubble Legacy Archive (HLA): Space Telescope Science Institute (STScI), the Space Telescope European Coordinating Facility…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:M63_(NGC_5055).jpg"
+  },
+  "m64": {
+   "file": "m64.webp",
+   "title": "NGC_4826_-_HST.png",
+   "credit": "Judy Schmidt from USA / NGC 4826",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:NGC_4826_-_HST.png"
+  },
+  "m81": {
+   "file": "m81.webp",
+   "title": "Messier_81_HST.jpg",
+   "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA) / http://www.spacetelescope.org/images/heic0710a/ (very high quality ([cdn.spaceteles…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Messier_81_HST.jpg"
+  },
+  "m82": {
+   "file": "m82.webp",
+   "title": "M82_HST_ACS_2006-14-a-large_web.jpg",
+   "credit": "NASA, ESA, and The Hubble Heritage Team (STScI/AURA) / http://www.spacetelescope.org/images/heic0604a/ ([cdn.spacetelescope.org/archives/…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:M82_HST_ACS_2006-14-a-large_web.jpg"
+  },
+  "m83": {
+   "file": "m83.webp",
+   "title": "The_Outskirts_of_the_Southern_Pinwheel_Galaxy_(noirlab2429a).jpg",
+   "credit": "CTIO/NOIRLab/DOE/NSF/AURA Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin (NSF NOIRLab) & M. Zam…",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Outskirts_of_the_Southern_Pinwheel_Galaxy_(noirlab2429a).jpg"
+  },
+  "m87": {
+   "file": "m87.webp",
+   "title": "Messier_87_Hubble_WikiSky.jpg",
+   "credit": "en:NASA , en:STScI , en:WikiSky / http://wikisky.org/snapshot?img_size=&img_res=&ra=12.5138&de=12.3896&angle=0.0293&projection=tan&rotati…",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Messier_87_Hubble_WikiSky.jpg"
+  },
+  "m101": {
+   "file": "m101.webp",
+   "title": "M101_hires_STScI-PRC2006-10a.jpg",
+   "credit": "Credit: Image: European Space Agency & NASA Acknowledgements: Project Investigators for the original Hubble data: K.D. Kuntz (GSFC), F. B…",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:M101_hires_STScI-PRC2006-10a.jpg"
+  },
+  "m104": {
+   "file": "m104.webp",
+   "title": "Sombrero_Galaxy_(heic2506a).jpg",
+   "credit": "ESA/Hubble & NASA, K. Noll / Sombrero Galaxy",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sombrero_Galaxy_(heic2506a).jpg"
+  }
+ }
+}

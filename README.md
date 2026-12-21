@@ -14,10 +14,13 @@ The plan — the atlas, the catalogues, the module contract and the phases — i
 
 ## Status
 
-**Phase 1 — the astronomy core.** The app computes the Sun, Moon and planets
-on the device and shows a Tonight screen: a horizon sky dome, a drawn Moon
-phase, rise/set and twilight times, and the planets above the horizon. The
-atlas and the modules come in the phases described in the plan.
+**The atlas, the Guide and the almanac modules.** The core is the offline atlas:
+Horizon dome and Sky Area chart, drag and zoom, layers, Find, an information panel
+with object lore, a Messier catalogue browser and a zoomable Milky Way with
+constellation artwork. Beside it, the Guide is an illustrated offline book of the
+Solar System (with its satellites), constellations, deep sky, bright stars and
+asterisms. The optional modules are Tonight, One Picture (NASA EPIC), ISS passes,
+Aurora, Launches and Near Earth.
 
 ## Building
 

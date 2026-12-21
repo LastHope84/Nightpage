@@ -68,6 +68,30 @@ class CatalogAssetTest {
     }
 
     @Test
+    fun guideDataAndPicturesArePresent() {
+        val solar = asset("solarsystem.json")
+        assertTrue("solarsystem.json missing", solar.exists())
+        val solarText = solar.readText()
+        assertTrue(solarText.contains("\"name\": \"Jupiter\""))
+        assertTrue(solarText.contains("\"name\": \"Titan\""))
+        assertTrue(solarText.contains("\"name\": \"Enceladus\""))
+        val index = asset("guide_images.json")
+        assertTrue("guide_images.json missing", index.exists())
+        val indexText = index.readText()
+        assertTrue(indexText.length > 5000)
+        assertTrue(indexText.contains("\"m31\""))
+        assertTrue(indexText.contains("\"jupiter\""))
+        // Every listed picture file is committed.
+        val files = Regex("\"file\": \"([^\"]+)\"")
+            .findAll(indexText).map { it.groupValues[1] }.toSet()
+        assertTrue("expected many Guide pictures, found ${files.size}", files.size >= 45)
+        for (name in files) {
+            val picture = asset("guide/$name")
+            assertTrue("guide picture missing: $name", picture.exists() && picture.length() > 1500)
+        }
+    }
+
+    @Test
     fun constellationFiguresArePresent() {
         val json = asset("constellations.json")
         assertTrue("constellations.json missing at ${json.absolutePath}", json.exists())

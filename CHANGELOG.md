@@ -3,6 +3,21 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.0]
+### Note
+- A big one: a browsable **Guide** (the text + pictures lore atlas), a fuller **Solar System with its satellites**, and the first real almanac modules — **One Picture**, **ISS**, **Aurora**, **Launches** and **Near Earth** — all reachable from a scrollable bar at the bottom.
+### Added
+- **Guide module — an illustrated book of the sky, offline.** Five chapters: Solar System (11 pages), Constellations (88, with Stellarium's illustrations), Deep sky (34), Bright stars (36) and Asterisms (19). Each page has a picture where available, readable text, Previous/Next buttons and a search box on the home screen that searches titles and full text.
+- **Solar System pages with satellites.** Every page lists physical facts (diameter, mass, distance, year, day, temperature) and a section for its major moons with diameter, distance, orbital period and a short paragraph — Phobos and Deimos, Io, Europa, Ganymede and Callisto, Titan, Enceladus, Mimas, Rhea, Iapetus, Titania, Oberon, Miranda, Triton, Proteus and Charon, plus Earth's Moon and Pluto.
+- **49 Guide pictures.** NASA, ESA, ESO and Wikimedia Commons pictures, converted to compact WebP files by `tools/build_guide_images.py`; each page shows its own credit and licence (tap the credit for the source), and the Guide's data files are committed.
+- **One Picture module.** NASA EPIC's latest full-disk picture of Earth from the Sun–Earth L1 point, cached on the device so the last picture stays available offline.
+- **ISS module.** Fetches fresh orbit elements from CelesTrak (cached six hours), shows where the station is right now and lists visible passes over your chosen place in the next 48 hours (rise/set times, maximum elevation, direction). Passes are computed on the phone with a compact J2/Kepler propagator and labelled approximate to a minute or two.
+- **Aurora module.** NOAA SWPC planetary K-index: latest reading, last 24 hours as a little bar chart, and a plain-language answer for your latitude.
+- **Launches module.** The next few launches from Launch Library 2 in local time, with provider, pad and status.
+- **Near Earth module.** Asteroids passing within 0.1 au in the next seven days from NASA/JPL CNEOS, with distance in au and lunar distances, speed and a rough size estimate — written calmly.
+- **Scrollable bottom bar** that fits any number of enabled modules; every module remains a switch in Settings → Modules.
+### Tests
+- New tests for the TLE parser and approximate ISS orbit (altitude, period, pass ordering), EPIC, NOAA K-index, Launch Library and JPL close-approach parsing, plus asset guards for the Solar System data and all Guide pictures.
 ## [0.4.10]
 ### Note
 - The catalogue can be searched now: one box at the top of the Catalogue sheet finds Messier objects by number, name, type or constellation and lore entries by title or by words in their story.
