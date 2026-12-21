@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -528,15 +529,21 @@ fun CatalogueSheet(
         entries
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
-        ) {
-            val activePage = detailPage
-            if (activePage != null) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface
+    ) {
+        val activePage = detailPage
+        if (activePage != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+            ) {
                 Text(
                     "← Back to catalogue",
                     style = MaterialTheme.typography.labelMedium,
@@ -570,9 +577,14 @@ fun CatalogueSheet(
                     }
                 }
                 Spacer(Modifier.height(24.dp))
-                return@Column
             }
-
+        } else {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+        ) {
             Text(
                 "Catalogue",
                 style = MaterialTheme.typography.titleLarge,
@@ -921,6 +933,7 @@ fun CatalogueSheet(
                     }
                 }
             }
+        }
         }
     }
 }

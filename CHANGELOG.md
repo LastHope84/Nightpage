@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.2]
+### Fixed
+- **Illustrated pages in the Catalogue now scroll.** Solar System, Lore, star, deep-sky and planet pages in the Catalogue sheet could run off the bottom of the screen with no way to reach their lower half. The sheet now opens fully expanded and the page content scrolls inside it.
 ## [0.5.1]
 ### Note
 - The Guide is no longer a separate bottom-bar tab: it has moved inside the Atlas, where it belongs. The Catalogue sheet now has a third tab, **Solar System**, and the Lore rows open the illustrated pages with pictures and moon notes.
