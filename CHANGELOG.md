@@ -3,6 +3,9 @@
 Notable changes to Nightpage, newest first. Versions follow `versionName` in
 `version.properties`; stable releases are also tagged `vX.Y.Z` on GitHub.
 
+## [0.5.4]
+### Fixed
+- **Earth from L1 explains when NASA's archive is behind.** The EPIC camera's newest published image can be a few days old (a few days' gap in NASA's archive is normal). The card now says "Latest available from NASA · <date>" and adds a note when the newest image is more than a day and a half old, so it is clear the app is showing the freshest picture NASA has released rather than a stale cache.
 ## [0.5.3]
 ### Note
 - Picture is no longer just one Earth photo: it now has a **NASA gallery** tab that pulls a random picture from NASA's public image library each time, with category pills and an "Another picture" button.

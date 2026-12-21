@@ -51,6 +51,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -96,6 +97,11 @@ private fun epicDateText(raw: String): String = try {
 } catch (_: DateTimeParseException) {
     raw
 }
+
+private fun epicAgeHours(raw: String): Long? = runCatching {
+    val taken = LocalDateTime.parse(raw, EPIC_DATE_IN).toInstant(ZoneOffset.UTC).toEpochMilli()
+    (System.currentTimeMillis() - taken) / 3_600_000L
+}.getOrNull()
 
 private enum class PictureSource(val label: String) {
     EARTH("Earth from L1"),
@@ -423,10 +429,19 @@ fun OnePictureScreen() {
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    epicDateText(currentPicture.dateUtc),
+                    "Latest available from NASA · ${epicDateText(currentPicture.dateUtc)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurface
                 )
+                val ageHours = epicAgeHours(currentPicture.dateUtc)
+                if (ageHours != null && ageHours > 36) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "NASA's EPIC archive has not published anything newer yet — it usually updates daily, but sometimes pauses for a few days. This is the newest picture NASA has released.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
                 if (currentPicture.caption.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
