@@ -10,7 +10,12 @@ Companion to **LivreCat**, not an extension of it: separate repository, separate
 package and separate signing key, so the reader stays untouched.
 
 The plan — the atlas, the catalogues, the module contract and the phases — is in
-[PLAN.md](PLAN.md). The launcher icon drafts are in [`art/`](art/).
+[PLAN.md](PLAN.md). The launcher icon drafts are in [`art/`](art/); the tiny mascot
+is the logcat himself, a wood log with cat ears and whiskers.
+
+<p align="center">
+  <img src="art/logcat.png" width="140" alt="Logcat mascot: a wooden log with cat ears and whiskers">
+</p>
 
 ## Status
 
